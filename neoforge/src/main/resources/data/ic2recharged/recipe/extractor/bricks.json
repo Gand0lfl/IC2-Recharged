@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "minecraft:bricks"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:brick",
+    "count": 4
+  }
+}

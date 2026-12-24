@@ -188,5 +188,22 @@
   "item.ic2recharged.coke": "Coal Coke",
   "item.ic2recharged.iron_block_cutting_blade": "Block Cutting Blade (Iron)",
   "item.ic2recharged.steel_block_cutting_blade": "Block Cutting Blade (Steel)",
-  "item.ic2recharged.diamond_block_cutting_blade": "Block Cutting Blade (Diamond)"
+  "item.ic2recharged.diamond_block_cutting_blade": "Block Cutting Blade (Diamond)",
+  "itemGroup.ic2recharged": "IndustrialCraft² Recharged",
+  "gui.ic2recharged.charge": "Battery",
+  "gui.ic2recharged.fuel": "Fuel",
+  "block.ic2recharged.generator": "Generator",
+  "block.ic2recharged.iron_furnace": "Iron Furnace",
+  "block.ic2recharged.electric_furnace": "Electric Furnace",
+  "block.ic2recharged.macerator": "Macerator",
+  "block.ic2recharged.extractor": "Extractor",
+  "block.ic2recharged.compressor": "Compressor",
+  "item.ic2recharged.coffee_beans": "Coffee Beans",
+  "item.ic2recharged.coffee_powder": "Coffee Powder",
+  "item.ic2recharged.weed": "Weed",
+  "item.ic2recharged.grin_powder": "Grin Powder",
+  "item.ic2recharged.bobs_yer_uncle_ranks_berry": "Bobs-Yer-Uncle-Ranks Berry",
+  "item.ic2recharged.fluid_cell": "Universal Fluid Cell",
+  "item.ic2recharged.air_cell": "Compressed Air Cell",
+  "item.ic2recharged.filled_tin_can": "(Filled) Tin Can"
 }

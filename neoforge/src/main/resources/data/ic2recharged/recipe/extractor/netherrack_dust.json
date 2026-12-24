@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "ic2recharged:netherrack_dust"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:small_sulfur_dust",
+    "count": 1
+  }
+}

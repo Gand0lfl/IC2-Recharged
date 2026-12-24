@@ -1,0 +1,85 @@
+package dev.ic2recharged;
+
+import java.util.Locale;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.registries.*;
+
+enum Machine {
+    IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
+    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2);
+
+    final String id = name().toLowerCase(Locale.ROOT);
+    final int ticks, rate, capacity;
+    DeferredBlock<MachineBlock> block;
+    DeferredHolder<RecipeType<?>, RecipeType<MachineRecipe>> type;
+    DeferredHolder<RecipeSerializer<?>, MachineRecipe.Serializer> serializer;
+
+    Machine(int ticks, int rate) {
+        this.ticks = ticks;
+        this.rate = rate;
+        capacity = ticks == 0 ? 4000 : ticks * rate;
+    }
+
+    boolean electric() { return ticks > 0 && rate > 0; }
+
+    private static final String MOD = IC2Port.MOD_ID;
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD);
+    private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MOD);
+    private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
+    static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MENU =
+            MENUS.register("machine", () -> new MenuType<>(MachineMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineEntity>> ENTITY =
+            ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineEntity::new,
+                    BLOCKS.getEntries().stream().map(h -> h.get()).toArray(Block[]::new)).build(null));
+
+    static void register(IEventBus bus) {
+        for (var machine : values()) {
+            machine.block = BLOCKS.register(machine.id, () -> new MachineBlock(machine));
+            ITEMS.registerSimpleBlockItem(machine.block);
+            if (machine.electric() && machine != ELECTRIC_FURNACE) {
+                machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
+                machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
+            }
+        }
+        TABS.register("industrial", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.ic2recharged"))
+                .icon(() -> new ItemStack(GENERATOR.block.get()))
+                .displayItems((params, out) -> {
+                    for (var machine : values()) out.accept(machine.block.get());
+                    for (var entry : IC2Port.BATTERIES) {
+                        out.accept(entry.get());
+                        out.accept(entry.get().full());
+                    }
+                    Materials.populate(out);
+                }).build());
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        MENUS.register(bus);
+        TYPES.register(bus);
+        SERIALIZERS.register(bus);
+        TABS.register(bus);
+        bus.addListener(Machine::handlers);
+    }
+
+    private static void handlers(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
+                (be, side) -> side == null ? new InvWrapper(be) : new SidedInvWrapper(be, side));
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:ingots/bronze"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:bronze_dust",
+    "count": 1
+  }
+}

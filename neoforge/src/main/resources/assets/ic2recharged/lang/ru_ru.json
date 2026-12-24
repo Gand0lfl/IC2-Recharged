@@ -188,5 +188,22 @@
   "item.ic2recharged.coke": "Угольный кокс",
   "item.ic2recharged.iron_block_cutting_blade": "Железный режущий диск",
   "item.ic2recharged.steel_block_cutting_blade": "Стальной режущий диск",
-  "item.ic2recharged.diamond_block_cutting_blade": "Алмазный режущий диск"
+  "item.ic2recharged.diamond_block_cutting_blade": "Алмазный режущий диск",
+  "itemGroup.ic2recharged": "IndustrialCraft² Recharged",
+  "gui.ic2recharged.charge": "Аккумулятор",
+  "gui.ic2recharged.fuel": "Топливо",
+  "block.ic2recharged.generator": "Генератор",
+  "block.ic2recharged.iron_furnace": "Железная печь",
+  "block.ic2recharged.electric_furnace": "Электрическая печь",
+  "block.ic2recharged.macerator": "Дробитель",
+  "block.ic2recharged.extractor": "Экстрактор",
+  "block.ic2recharged.compressor": "Сжиматель",
+  "item.ic2recharged.coffee_beans": "Кофейные зёрна",
+  "item.ic2recharged.coffee_powder": "Молотый кофе",
+  "item.ic2recharged.weed": "Сорняк",
+  "item.ic2recharged.grin_powder": "Токсичная пыль",
+  "item.ic2recharged.bobs_yer_uncle_ranks_berry": "Bobs Yer Uncle Ranks Berry",
+  "item.ic2recharged.fluid_cell": "Универсальная жидкостная капсула",
+  "item.ic2recharged.air_cell": "Капсула со сжатым воздухом",
+  "item.ic2recharged.filled_tin_can": "Заполненная консервная банка"
 }

@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "minecraft:lapis_lazuli"
+  },
+  "count": 9,
+  "result": {
+    "id": "minecraft:lapis_block",
+    "count": 1
+  }
+}

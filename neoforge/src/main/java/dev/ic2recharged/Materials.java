@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.*;
 
 final class Materials {
@@ -40,6 +39,9 @@ final class Materials {
         ITEMS.registerSimpleBlockItem(LEAVES);
         ITEMS.registerSimpleBlockItem(SAPLING);
         for (String id : MaterialList.ITEMS) ITEMS.registerSimpleItem(id);
+        for (String id : new String[]{"coffee_beans", "coffee_powder", "weed", "grin_powder",
+                "bobs_yer_uncle_ranks_berry", "fluid_cell", "air_cell", "filled_tin_can"})
+            ITEMS.registerSimpleItem(id);
         ITEMS.register("coke", () -> new Item(new Item.Properties()) {
             @Override public int getBurnTime(ItemStack stack, RecipeType<?> type) { return 3200; }
         });
@@ -52,12 +54,10 @@ final class Materials {
         ITEMS.register(bus);
         FEATURES.register(bus);
         SOUNDS.register(bus);
-        bus.addListener(Materials::populate);
     }
 
-    private static void populate(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS)
-            ITEMS.getEntries().forEach(item -> event.accept(item.get()));
+    static void populate(CreativeModeTab.Output out) {
+        ITEMS.getEntries().forEach(item -> out.accept(item.get()));
     }
 
     private static final class FormingTool extends Item {

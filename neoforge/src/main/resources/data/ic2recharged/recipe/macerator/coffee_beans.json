@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "ic2recharged:coffee_beans"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:coffee_powder",
+    "count": 3
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "M",
+    "F"
+  ],
+  "key": {
+    "B": {
+      "item": "ic2recharged:re_battery"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:generator"
+  }
+}

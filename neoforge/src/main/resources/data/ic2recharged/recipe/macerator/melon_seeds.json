@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "minecraft:melon_seeds"
+  },
+  "count": 16,
+  "result": {
+    "id": "ic2recharged:bio_chaff",
+    "count": 1
+  }
+}

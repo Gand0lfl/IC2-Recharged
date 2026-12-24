@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "minecraft:cactus"
+  },
+  "count": 8,
+  "result": {
+    "id": "ic2recharged:bio_chaff",
+    "count": 1
+  }
+}

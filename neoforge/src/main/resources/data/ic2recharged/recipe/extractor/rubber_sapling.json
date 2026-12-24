@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "ic2recharged:rubber_sapling"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:rubber",
+    "count": 1
+  }
+}

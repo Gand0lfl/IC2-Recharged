@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "tag": "c:plates/copper"
+  },
+  "count": 9,
+  "result": {
+    "id": "ic2recharged:dense_copper_plate",
+    "count": 1
+  }
+}

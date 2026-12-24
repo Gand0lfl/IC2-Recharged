@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "ic2recharged:energy_crystal"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:energium_dust",
+    "count": 9
+  }
+}

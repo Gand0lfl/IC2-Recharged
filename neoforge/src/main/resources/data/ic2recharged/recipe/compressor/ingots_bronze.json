@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "tag": "c:ingots/bronze"
+  },
+  "count": 9,
+  "result": {
+    "id": "ic2recharged:bronze_block",
+    "count": 1
+  }
+}

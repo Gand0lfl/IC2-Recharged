@@ -14,6 +14,12 @@
     "ic2recharged:machine",
     "ic2recharged:advanced_machine",
     "ic2recharged:reactor_vessel",
-    "ic2recharged:silver_block"
+    "ic2recharged:silver_block",
+    "ic2recharged:generator",
+    "ic2recharged:iron_furnace",
+    "ic2recharged:electric_furnace",
+    "ic2recharged:macerator",
+    "ic2recharged:extractor",
+    "ic2recharged:compressor"
   ]
 }

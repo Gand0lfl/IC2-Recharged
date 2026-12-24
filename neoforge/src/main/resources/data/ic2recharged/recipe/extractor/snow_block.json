@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "minecraft:snow_block"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:snowball",
+    "count": 4
+  }
+}

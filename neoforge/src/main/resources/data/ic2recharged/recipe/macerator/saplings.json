@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "minecraft:saplings"
+  },
+  "count": 4,
+  "result": {
+    "id": "ic2recharged:bio_chaff",
+    "count": 1
+  }
+}

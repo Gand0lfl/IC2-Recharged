@@ -5,10 +5,8 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.*;
 
 @Mod(IC2Port.MOD_ID)
@@ -34,14 +32,6 @@ public final class IC2Port {
         Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);
-        bus.addListener(this::populate);
-    }
-
-    private void populate(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() != CreativeModeTabs.INGREDIENTS) return;
-        for (var entry : BATTERIES) {
-            event.accept(entry.get());
-            event.accept(entry.get().full());
-        }
+        Machine.register(bus);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "ic2recharged:small_iron_dust"
+  },
+  "count": 9,
+  "result": {
+    "id": "ic2recharged:iron_dust",
+    "count": 1
+  }
+}

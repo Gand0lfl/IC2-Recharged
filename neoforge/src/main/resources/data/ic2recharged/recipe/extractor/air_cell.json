@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "ic2recharged:air_cell"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:fluid_cell",
+    "count": 1
+  }
+}

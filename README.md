@@ -1,8 +1,8 @@
 # IC2-Recharged
 
 Неофициальный проект под Minecraft 1.21.1, NeoForge 21.1.268 и Java 21.
-В творческой вкладке «Ингредиенты» доступны четыре типа аккумуляторов в пустом и заряженном виде.
-[План переноса](docs/plan.md) · [Инвентаризация](docs/inventory.md). [Материалы и генерация мира](docs/materials.md). Машины ещё в разработке.
+Вкладка «IndustrialCraft² Recharged» содержит механизмы, материалы, инструменты и аккумуляторы. Значок вкладки — генератор.
+[План переноса](docs/plan.md) · [Инвентаризация](docs/inventory.md). [Материалы и генерация мира](docs/materials.md). [Базовые механизмы](docs/machines.md).
 
 ## Запуск из PowerShell
 
@@ -50,6 +50,6 @@ JDK 21 из D:\Projects\IC2\.tools\java21. Используйте Gradle Wrapper
 ```
 
 Имена звуков для проверки перечислены в [sounds.json](neoforge/src/main/resources/assets/ic2recharged/sounds.json).
-Автоматическое воспроизведение будет подключаться по мере реализации игровых действий.
+Рабочие звуки подключены к шести базовым механизмам.
 
 [Шаблон NeoForge](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle).

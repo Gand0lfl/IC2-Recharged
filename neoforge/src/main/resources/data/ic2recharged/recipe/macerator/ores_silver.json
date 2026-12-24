@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:ores/silver"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:crushed_silver",
+    "count": 2
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ores/silver"
+      }
+    }
+  ]
+}

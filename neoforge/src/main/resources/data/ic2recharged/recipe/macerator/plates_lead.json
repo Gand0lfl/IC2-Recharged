@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:plates/lead"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:lead_dust",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:ores/lead"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:crushed_lead",
+    "count": 2
+  }
+}

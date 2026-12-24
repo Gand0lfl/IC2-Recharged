@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "tag": "c:ingots/steel"
+  },
+  "count": 9,
+  "result": {
+    "id": "ic2recharged:steel_block",
+    "count": 1
+  }
+}
