@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IAI",
+    "CRC",
+    "IAI"
+  ],
+  "key": {
+    "R": {
+      "tag": "c:plates/steel"
+    },
+    "A": {
+      "item": "ic2recharged:alloy"
+    },
+    "C": {
+      "item": "ic2recharged:carbon_plate"
+    },
+    "I": {
+      "item": "ic2recharged:iridium_shard"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:jetpack_attachment_plate",
+    "count": 1
+  }
+}

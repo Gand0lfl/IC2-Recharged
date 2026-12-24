@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:carbon_fibre"
+    },
+    {
+      "item": "ic2recharged:carbon_fibre"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:carbon_mesh",
+    "count": 1
+  }
+}

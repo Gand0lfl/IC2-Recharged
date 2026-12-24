@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:lead_ore",
+    "ic2recharged:tin_ore",
+    "ic2recharged:uranium_ore"
+  ]
+}

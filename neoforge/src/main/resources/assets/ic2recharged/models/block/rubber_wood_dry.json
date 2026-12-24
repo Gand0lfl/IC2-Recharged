@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "ic2recharged:block/resource/rubber_wood_dry_front",
+    "side": "ic2recharged:block/resource/rubber_wood_dry_leftrightback",
+    "top": "ic2recharged:block/resource/rubber_wood_dry_bottomtop"
+  }
+}

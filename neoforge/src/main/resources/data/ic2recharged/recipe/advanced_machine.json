@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "AMA",
+    "SCS"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "A": {
+      "item": "ic2recharged:alloy"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "C": {
+      "item": "ic2recharged:carbon_plate"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:advanced_machine",
+    "count": 1
+  }
+}

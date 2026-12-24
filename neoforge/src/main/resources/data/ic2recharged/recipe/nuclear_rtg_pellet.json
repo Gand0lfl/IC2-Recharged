@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RAR",
+    "RAR",
+    "RAR"
+  ],
+  "key": {
+    "R": {
+      "item": "ic2recharged:dense_iron_plate"
+    },
+    "A": {
+      "item": "ic2recharged:nuclear_plutonium"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nuclear_rtg_pellet",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "TXT",
+    " C "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "ic2recharged:coil"
+    },
+    "T": {
+      "item": "ic2recharged:tin_casing"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:electric_motor",
+    "count": 1
+  }
+}

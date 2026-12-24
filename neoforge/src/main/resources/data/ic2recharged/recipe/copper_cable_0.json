@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "c:plates/copper"
+    },
+    {
+      "item": "ic2recharged:cutter"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:copper_cable_0",
+    "count": 2
+  }
+}

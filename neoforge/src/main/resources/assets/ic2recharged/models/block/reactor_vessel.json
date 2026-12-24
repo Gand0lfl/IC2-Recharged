@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "ic2recharged:block/generator/reactor/reactor_vessel_plain"
+  }
+}

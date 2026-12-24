@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ic2recharged:raw_crystal_memory"
+  },
+  "result": {
+    "id": "ic2recharged:crystal_memory",
+    "count": 1
+  },
+  "experience": 0,
+  "cookingtime": 200
+}

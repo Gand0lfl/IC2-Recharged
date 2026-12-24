@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:uranium_ore",
+    "ic2recharged:uranium_block",
+    "ic2recharged:reinforced_stone",
+    "ic2recharged:reactor_vessel"
+  ]
+}

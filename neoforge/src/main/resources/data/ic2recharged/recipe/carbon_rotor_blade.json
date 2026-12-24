@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "ic2recharged:carbon_plate"
+    },
+    "S": {
+      "item": "ic2recharged:carbon_mesh"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:carbon_rotor_blade",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "ic2recharged:scrap"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:scrap_box",
+    "count": 1
+  }
+}

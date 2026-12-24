@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ic2recharged:coal_fuel_dust"
+  },
+  "result": {
+    "id": "ic2recharged:coal_dust",
+    "count": 1
+  },
+  "experience": 0,
+  "cookingtime": 200
+}

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:basalt",
+    "ic2recharged:lead_ore",
+    "ic2recharged:tin_ore",
+    "ic2recharged:bronze_block",
+    "ic2recharged:lead_block",
+    "ic2recharged:steel_block",
+    "ic2recharged:tin_block",
+    "ic2recharged:machine",
+    "ic2recharged:advanced_machine",
+    "ic2recharged:silver_block"
+  ]
+}

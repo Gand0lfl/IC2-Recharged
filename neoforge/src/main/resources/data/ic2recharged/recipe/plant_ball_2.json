@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:sugar_cane"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:plant_ball",
+    "count": 1
+  }
+}

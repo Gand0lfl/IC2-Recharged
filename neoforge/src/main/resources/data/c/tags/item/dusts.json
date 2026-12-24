@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:bronze_dust",
+    "ic2recharged:clay_dust",
+    "ic2recharged:coal_dust",
+    "ic2recharged:coal_fuel_dust",
+    "ic2recharged:copper_dust",
+    "ic2recharged:diamond_dust",
+    "ic2recharged:energium_dust",
+    "ic2recharged:gold_dust",
+    "ic2recharged:iron_dust",
+    "ic2recharged:lapis_dust",
+    "ic2recharged:lead_dust",
+    "ic2recharged:lithium_dust",
+    "ic2recharged:obsidian_dust",
+    "ic2recharged:silicon_dioxide_dust",
+    "ic2recharged:silver_dust",
+    "ic2recharged:stone_dust",
+    "ic2recharged:sulfur_dust",
+    "ic2recharged:tin_dust",
+    "ic2recharged:tin_hydrated_dust",
+    "ic2recharged:netherrack_dust",
+    "ic2recharged:ender_pearl_dust",
+    "ic2recharged:ender_eye_dust",
+    "ic2recharged:milk_dust",
+    "ic2recharged:emerald_dust"
+  ]
+}

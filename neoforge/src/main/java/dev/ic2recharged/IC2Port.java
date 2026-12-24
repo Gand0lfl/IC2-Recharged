@@ -31,6 +31,7 @@ public final class IC2Port {
     }
 
     public IC2Port(IEventBus bus) {
+        Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);
         bus.addListener(this::populate);

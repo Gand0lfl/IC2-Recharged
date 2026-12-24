@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "ic2recharged:small_silver_dust"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:silver_dust",
+    "count": 1
+  }
+}

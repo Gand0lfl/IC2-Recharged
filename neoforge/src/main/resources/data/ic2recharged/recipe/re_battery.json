@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "TRT",
+    "TRT"
+  ],
+  "key": {
+    "T": {
+      "item": "ic2recharged:tin_casing"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "ic2recharged:tin_cable_1"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:re_battery",
+    "count": 1
+  }
+}

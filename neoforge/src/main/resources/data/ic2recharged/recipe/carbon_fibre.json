@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": {
+      "tag": "c:dusts/coal"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:carbon_fibre",
+    "count": 1
+  }
+}
