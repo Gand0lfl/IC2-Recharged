@@ -20,7 +20,7 @@ public final class IC2Port {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> EU =
             COMPONENTS.registerComponentType("eu", b -> b.persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE));
-    private static final List<DeferredItem<BatteryItem>> BATTERIES = List.of(
+    static final List<DeferredItem<BatteryItem>> BATTERIES = List.of(
             battery("re_battery", BatterySpec.RE),
             battery("advanced_re_battery", BatterySpec.ADVANCED),
             battery("energy_crystal", BatterySpec.ENERGY),

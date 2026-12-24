@@ -189,21 +189,6 @@ idea {
     }
 }
 
-// Original textures are sourced only from the local reference archive.
-def original = file('../industrialcraft-2-2.8.222-ex112.jar')
-if (original.isFile()) {
-    tasks.named('processResources', ProcessResources) {
-        from(zipTree(original)) {
-            include 'assets/ic2/textures/items/battery/re_battery_0.png',
-                    'assets/ic2/textures/items/battery/advanced_re_battery_0.png',
-                    'assets/ic2/textures/items/battery/energy_crystal_0.png',
-                    'assets/ic2/textures/items/battery/lapotron_crystal_0.png'
-            eachFile { path = "assets/ic2recharged/textures/item/" + name.replace('_0.png', '.png') }
-            includeEmptyDirs = false
-        }
-    }
-}
-
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'

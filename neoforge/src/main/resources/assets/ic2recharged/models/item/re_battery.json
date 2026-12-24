@@ -1,1 +1,32 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"ic2recharged:item/re_battery"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ic2recharged:item/battery/re_battery_0"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "ic2recharged:charge": 0.25
+      },
+      "model": "ic2recharged:item/re_battery_1"
+    },
+    {
+      "predicate": {
+        "ic2recharged:charge": 0.5
+      },
+      "model": "ic2recharged:item/re_battery_2"
+    },
+    {
+      "predicate": {
+        "ic2recharged:charge": 0.75
+      },
+      "model": "ic2recharged:item/re_battery_3"
+    },
+    {
+      "predicate": {
+        "ic2recharged:charge": 1.0
+      },
+      "model": "ic2recharged:item/re_battery_4"
+    }
+  ]
+}

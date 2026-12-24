@@ -22,6 +22,10 @@ public final class BatteryItem extends Item {
         return stack.getOrDefault(IC2Port.EU.get(), 0.0);
     }
 
+    float modelCharge(ItemStack stack) {
+        return spec.textureLevel(stored(stack)) / 4.0F;
+    }
+
     public double transfer(ItemStack stack, double amount, int tier, boolean charge, boolean simulate) {
         if (!stack.is(this) || stack.getCount() != 1) return 0;
         double before = stored(stack);

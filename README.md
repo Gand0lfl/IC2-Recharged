@@ -28,11 +28,27 @@ JDK 21 из D:\Projects\IC2\.tools\java21. Используйте Gradle Wrapper
 
 ## Структура
 
-- neoforge/src/main/java/dev/ic2recharged/ic2recharged.java — точка входа.
+- neoforge/src/main/java/dev/ic2recharged/IC2Port.java — точка входа.
 - neoforge/src/main/templates/META-INF/neoforge.mods.toml — метаданные.
 - neoforge/gradle.properties — версии и идентификатор мода.
 - neoforge/src/main/resources — ресурсы. Для генератора данных используется src/generated/resources внутри neoforge.
 
+## Ресурсы
+
+Сборка использует [ресурсы проекта](neoforge/src/main/resources/assets/ic2recharged).
+Отдельный JAR Forge для сборки не требуется. Изображения и звук в наборе совпадают
+с ресурсами [IndustrialCraft² 2.8.222-ex112](https://www.curseforge.com/minecraft/mc-mods/industrial-craft/files/3838713).
+Текстуры Classic лежат отдельно в `textures/profiles/classic`.
+
+Для проверки пяти состояний аккумулятора в тестовом мире с командами выдайте
+себе частично заряженный предмет. Подставьте 0, 2500, 5000, 7500 или 10000 EU.
+
+```mcfunction
+/give @s ic2recharged:re_battery[ic2recharged:eu=5000.0d]
+/playsound ic2recharged:tools.battery_use master @s
+```
+
+Имена звуков для проверки перечислены в [sounds.json](neoforge/src/main/resources/assets/ic2recharged/sounds.json).
+Автоматическое воспроизведение будет подключаться по мере реализации игровых действий.
+
 [Шаблон NeoForge](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle).
-[Оригинал для Forge 1.12.2](https://www.curseforge.com/minecraft/mc-mods/industrial-craft/files/3838713)
-положите в корень под именем industrialcraft-2-2.8.222-ex112.jar. Сборка берёт из него четыре текстуры для личного использования. Без архива модели останутся без текстур. Не помещайте оригинал в run/mods и не распространяйте сборку с его ресурсами.
