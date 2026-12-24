@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.minecraft.core.Direction;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.registries.*;
 
@@ -42,14 +42,19 @@ enum Machine {
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MOD);
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
-    static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MENU =
-            MENUS.register("machine", () -> new MenuType<>(MachineMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
+    static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
+    static final DeferredItem<Item> STORAGE = ITEMS.registerSimpleItem("energy_storage_upgrade");
+    static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer_upgrade");
+    static final DeferredItem<Item> SINGLE = ITEMS.registerSimpleItem("single_use_battery");
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineEntity>> ENTITY =
             ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineEntity::new,
                     BLOCKS.getEntries().stream().map(h -> h.get()).toArray(Block[]::new)).build(null));
 
     static void register(IEventBus bus) {
         for (var machine : values()) {
+            machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
+                    (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
             machine.block = BLOCKS.register(machine.id, () -> new MachineBlock(machine));
             ITEMS.registerSimpleBlockItem(machine.block);
             if (machine.electric() && machine != ELECTRIC_FURNACE) {
@@ -66,6 +71,10 @@ enum Machine {
                         out.accept(entry.get());
                         out.accept(entry.get().full());
                     }
+                    out.accept(SINGLE.get());
+                    out.accept(SPEED.get());
+                    out.accept(STORAGE.get());
+                    out.accept(TRANSFORMER.get());
                     Materials.populate(out);
                 }).build());
         BLOCKS.register(bus);
@@ -80,6 +89,6 @@ enum Machine {
 
     private static void handlers(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
-                (be, side) -> side == null ? new InvWrapper(be) : new SidedInvWrapper(be, side));
+                (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side));
     }
 }

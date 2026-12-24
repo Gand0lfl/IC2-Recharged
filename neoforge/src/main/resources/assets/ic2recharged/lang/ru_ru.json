@@ -205,5 +205,10 @@
   "item.ic2recharged.bobs_yer_uncle_ranks_berry": "Bobs Yer Uncle Ranks Berry",
   "item.ic2recharged.fluid_cell": "Универсальная жидкостная капсула",
   "item.ic2recharged.air_cell": "Капсула со сжатым воздухом",
-  "item.ic2recharged.filled_tin_can": "Заполненная консервная банка"
+  "item.ic2recharged.filled_tin_can": "Заполненная консервная банка",
+  "item.ic2recharged.overclocker_upgrade": "Ускоритель",
+  "gui.ic2recharged.xp": "Забрать опыт",
+  "item.ic2recharged.transformer_upgrade": "Улучшение «Трансформатор»",
+  "item.ic2recharged.energy_storage_upgrade": "Улучшение «Энергохранитель»",
+  "item.ic2recharged.single_use_battery": "Одноразовая батарейка"
 }

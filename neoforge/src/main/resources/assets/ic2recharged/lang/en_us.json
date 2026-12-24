@@ -205,5 +205,10 @@
   "item.ic2recharged.bobs_yer_uncle_ranks_berry": "Bobs-Yer-Uncle-Ranks Berry",
   "item.ic2recharged.fluid_cell": "Universal Fluid Cell",
   "item.ic2recharged.air_cell": "Compressed Air Cell",
-  "item.ic2recharged.filled_tin_can": "(Filled) Tin Can"
+  "item.ic2recharged.filled_tin_can": "(Filled) Tin Can",
+  "item.ic2recharged.overclocker_upgrade": "Overclocker Upgrade",
+  "gui.ic2recharged.xp": "Collect experience",
+  "item.ic2recharged.transformer_upgrade": "Transformer Upgrade",
+  "item.ic2recharged.energy_storage_upgrade": "Energy Storage Upgrade",
+  "item.ic2recharged.single_use_battery": "Single-Use Battery"
 }

@@ -1,0 +1,32 @@
+package dev.ic2recharged;
+
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+
+// ItemInfo, InvSlotUpgrade and TileEntityStandardMachine in IC2 2.8.222-ex112.
+record MachineRates(int ticks, int operations, int demand, int capacity, int tier) {
+    static MachineRates calculate(Machine machine, int speed, int storage, int transformers) {
+        if (!machine.electric()) return new MachineRates(machine.ticks, 1, machine.rate, machine.capacity, 1);
+        double duration = machine.ticks * Math.pow(0.7, speed);
+        int operations = (int) Math.ceil(1 / duration);
+        int ticks = Math.max(1, (int) Math.round(duration * operations));
+        int demand = (int) Math.min(Integer.MAX_VALUE, Math.round(machine.rate * Math.pow(1.6, speed)));
+        long capacity = machine.capacity + 10000L * storage + (long) ticks * demand;
+        return new MachineRates(ticks, operations, demand, (int) Math.min(Integer.MAX_VALUE, capacity), 1 + transformers);
+    }
+
+    private static final ResourceLocation ENERGIUM = ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "energium_dust");
+
+    static int disposableEnergy(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        if (stack.is(Items.REDSTONE)) return 800;
+        if (stack.is(Machine.SINGLE.get())) return 1200;
+        return stack.is(BuiltInRegistries.ITEM.get(ENERGIUM)) ? 16000 : 0;
+    }
+
+    static boolean upgrade(ItemStack stack) {
+        return stack.is(Machine.SPEED.get()) || stack.is(Machine.STORAGE.get()) || stack.is(Machine.TRANSFORMER.get());
+    }
+}

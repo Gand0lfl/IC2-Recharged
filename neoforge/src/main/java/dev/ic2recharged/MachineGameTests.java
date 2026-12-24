@@ -73,6 +73,9 @@ public class MachineGameTests {
         gen.setItem(0, item("re_battery"));
         gen.setItem(1, new ItemStack(Items.COAL));
         run(400, gen);
+        test.assertTrue(gen.energy == 10 && gen.getItem(0).getOrDefault(IC2Port.EU.get(), 0.0) == 3990,
+                "Managed slots must run before generation");
+        run(1, gen);
         var cell = gen.removeItem(0, 1);
         test.assertTrue(cell.getOrDefault(IC2Port.EU.get(), 0.0) == 4000, "Charge");
         extractor.setItem(1, cell);
@@ -87,6 +90,41 @@ public class MachineGameTests {
         run(150, extractor);
         test.assertTrue(extractor.getItem(2).is(item("rubber").getItem()) && extractor.getItem(2).getCount() == 3, "Resin yield after reload");
         test.assertTrue(extractor.energy + extractor.getItem(1).getOrDefault(IC2Port.EU.get(), 0.0) == 3400, "Battery discharge");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void dischargeAndUpgrades(GameTestHelper test) {
+        var mill = place(test, Machine.MACERATOR, 4);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (MachineMenu) mill.createMenu(1, player.getInventory());
+        test.assertTrue(menu.slots.size() == 43 && menu.getSlot(6).x == 152 && menu.getSlot(6).y == 62, "Upgrade grid");
+        test.assertTrue(menu.getSlot(1).mayPlace(new ItemStack(Items.REDSTONE)), "Redstone slot");
+        test.assertTrue(!menu.getSlot(3).mayPlace(item("resin")), "Upgrade filter");
+        test.assertTrue(!mill.canPlaceItemThroughFace(1, new ItemStack(Items.REDSTONE), Direction.EAST),
+                "InvSlotDischarge must be manual");
+        test.assertTrue(!menu.getSlot(0).mayPlace(item("re_battery")), "Invalid crushing ingredient");
+        mill.setItem(1, new ItemStack(Items.REDSTONE, 3));
+        run(3, mill);
+        test.assertTrue(menu.capacity() == 1200 && menu.energy() == 1600 && mill.getItem(1).getCount() == 1,
+                "Whole-item discharge should preserve surplus EU");
+        mill.removeItem(1, 1);
+        mill.setItem(0, new ItemStack(Items.RAW_COPPER));
+        run(150, mill);
+        mill.setItem(3, item("overclocker_upgrade"));
+        mill.setItem(4, item("energy_storage_upgrade").copyWithCount(7));
+        mill.setItem(5, item("transformer_upgrade"));
+        run(1, mill);
+        test.assertTrue(mill.rates.ticks() == 210 && mill.progress == 106 && mill.energy == 1297, "Rescaled progress");
+        test.assertTrue(menu.capacity() == 71230 && mill.rates.tier() == 2, "Storage and transformer");
+        mill.setItem(1, item("single_use_battery"));
+        run(1, mill);
+        test.assertTrue(mill.energy == 2494 && mill.getItem(1).isEmpty(), "Disposable battery");
+        mill.setItem(1, item("energium_dust"));
+        run(1, mill);
+        test.assertTrue(mill.energy == 18491, "Energium");
+        run(102, mill);
+        test.assertTrue(mill.getItem(2).getCount() == 2, "Upgraded macerator output");
         test.succeed();
     }
 
