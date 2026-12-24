@@ -1,0 +1,7 @@
+{
+  "item.ic2recharged.re_battery": "RE-Battery",
+  "item.ic2recharged.advanced_re_battery": "Advanced RE-Battery",
+  "item.ic2recharged.energy_crystal": "Energy Crystal",
+  "item.ic2recharged.lapotron_crystal": "Lapotron Crystal",
+  "tooltip.ic2recharged.tier": "Tier %s · %s EU per transfer"
+}

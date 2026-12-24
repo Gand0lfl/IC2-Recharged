@@ -1,8 +1,8 @@
 # IC2-Recharged
 
 Неофициальный проект под Minecraft 1.21.1, NeoForge 21.1.268 и Java 21.
-На этом этапе мод регистрируется и пишет в лог "IC2 Port initialized".
-Игровые механики ещё не перенесены.
+В творческой вкладке «Ингредиенты» доступны четыре типа аккумуляторов в пустом и заряженном виде.
+[План переноса](docs/plan.md) · [Инвентаризация](docs/inventory.md). Рецепты и машины пока отсутствуют.
 
 ## Запуск из PowerShell
 
@@ -28,11 +28,11 @@ JDK 21 из D:\Projects\IC2\.tools\java21. Используйте Gradle Wrapper
 
 ## Структура
 
-- neoforge/src/main/java/dev/ic2port/IC2Port.java — точка входа.
+- neoforge/src/main/java/dev/ic2recharged/ic2recharged.java — точка входа.
 - neoforge/src/main/templates/META-INF/neoforge.mods.toml — метаданные.
 - neoforge/gradle.properties — версии и идентификатор мода.
 - neoforge/src/main/resources — ресурсы. Для генератора данных используется src/generated/resources внутри neoforge.
 
 [Шаблон NeoForge](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle).
 [Оригинал для Forge 1.12.2](https://www.curseforge.com/minecraft/mc-mods/industrial-craft/files/3838713)
-оставлен в корне для справки и исключён из сборки и Git. Не помещайте его в run/mods.
+положите в корень под именем industrialcraft-2-2.8.222-ex112.jar. Сборка берёт из него четыре текстуры для личного использования. Без архива модели останутся без текстур. Не помещайте оригинал в run/mods и не распространяйте сборку с его ресурсами.

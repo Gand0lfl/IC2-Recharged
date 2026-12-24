@@ -1,0 +1,7 @@
+{
+  "item.ic2recharged.re_battery": "Аккумулятор",
+  "item.ic2recharged.advanced_re_battery": "Улучшенный аккумулятор",
+  "item.ic2recharged.energy_crystal": "Энергетический кристалл",
+  "item.ic2recharged.lapotron_crystal": "Лазуротроновый кристалл",
+  "tooltip.ic2recharged.tier": "Уровень %s · %s EU за передачу"
+}
