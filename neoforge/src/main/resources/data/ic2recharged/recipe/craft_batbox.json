@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BBB",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "ic2recharged:tin_cable_1"
+    },
+    "B": {
+      "item": "ic2recharged:re_battery"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:batbox"
+  }
+}

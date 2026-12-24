@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "ic2recharged:block/wiring/transformer/mv_transformer_front",
+    "south": "ic2recharged:block/wiring/transformer/mv_transformer_leftrightback",
+    "east": "ic2recharged:block/wiring/transformer/mv_transformer_leftrightback",
+    "west": "ic2recharged:block/wiring/transformer/mv_transformer_leftrightback",
+    "up": "ic2recharged:block/wiring/transformer/mv_transformer_bottomtop",
+    "down": "ic2recharged:block/wiring/transformer/mv_transformer_bottomtop",
+    "particle": "ic2recharged:block/wiring/transformer/mv_transformer_leftrightback"
+  }
+}

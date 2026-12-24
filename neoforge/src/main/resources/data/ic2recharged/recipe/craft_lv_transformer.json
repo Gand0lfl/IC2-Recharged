@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "PcP",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "ic2recharged:tin_cable_1"
+    },
+    "c": {
+      "item": "ic2recharged:coil"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:lv_transformer"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CPC",
+    "RBR"
+  ],
+  "key": {
+    "B": {
+      "item": "ic2recharged:batbox"
+    },
+    "R": {
+      "item": "ic2recharged:rubber"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "P": {
+      "item": "minecraft:stone_pressure_plate"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:chargepad_batbox"
+  }
+}

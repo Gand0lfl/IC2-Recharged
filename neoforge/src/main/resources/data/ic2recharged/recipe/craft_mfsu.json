@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LCL",
+    "LML",
+    "LAL"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:mfe"
+    },
+    "A": {
+      "item": "ic2recharged:advanced_machine"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    },
+    "L": {
+      "item": "ic2recharged:lapotron_crystal"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:mfsu"
+  }
+}

@@ -20,6 +20,18 @@
     "ic2recharged:electric_furnace",
     "ic2recharged:macerator",
     "ic2recharged:extractor",
-    "ic2recharged:compressor"
+    "ic2recharged:compressor",
+    "ic2recharged:batbox",
+    "ic2recharged:cesu",
+    "ic2recharged:mfe",
+    "ic2recharged:mfsu",
+    "ic2recharged:lv_transformer",
+    "ic2recharged:mv_transformer",
+    "ic2recharged:hv_transformer",
+    "ic2recharged:ev_transformer",
+    "ic2recharged:chargepad_batbox",
+    "ic2recharged:chargepad_cesu",
+    "ic2recharged:chargepad_mfe",
+    "ic2recharged:chargepad_mfsu"
   ]
 }

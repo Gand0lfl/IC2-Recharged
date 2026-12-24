@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 // ItemInfo, InvSlotUpgrade and TileEntityStandardMachine in IC2 2.8.222-ex112.
 record MachineRates(int ticks, int operations, int demand, int capacity, int tier) {
     static MachineRates calculate(Machine machine, int speed, int storage, int transformers) {
-        if (!machine.electric()) return new MachineRates(machine.ticks, 1, machine.rate, machine.capacity, 1);
+        if (!machine.electric()) return new MachineRates(machine.ticks, 1, machine.rate, machine.capacity, Math.max(1, machine.gridTier));
         double duration = machine.ticks * Math.pow(0.7, speed);
         int operations = (int) Math.ceil(1 / duration);
         int ticks = Math.max(1, (int) Math.round(duration * operations));

@@ -31,9 +31,11 @@ final class MachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         int x = kind == Machine.GENERATOR ? 57 : 56;
-        machineSlot(0, x, 17);
-        machineSlot(1, x, 53);
-        if (kind != Machine.GENERATOR) machineSlot(2, 116, 35);
+        if (!kind.transformer) {
+            machineSlot(0, x, 17);
+            machineSlot(1, x, 53);
+            if (!kind.twoSlots()) machineSlot(2, 116, 35);
+        }
         if (kind.electric()) {
             for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, 8 + 18 * i);
         }
@@ -73,6 +75,7 @@ final class MachineMenu extends AbstractContainerMenu {
         } else if (machine.electric() && MachineRates.upgrade(stack)) {
             if (!moveItemStackTo(stack, 3, 7, false)) return ItemStack.EMPTY;
         } else {
+            if (machine.transformer) return ItemStack.EMPTY;
             int target = slots.get(1).mayPlace(stack) ? 1 : 0;
             if (!slots.get(target).mayPlace(stack) || !moveItemStackTo(stack, target, target + 1, false))
                 return ItemStack.EMPTY;

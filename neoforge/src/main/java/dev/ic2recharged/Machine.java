@@ -13,24 +13,50 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.registries.*;
 
 enum Machine {
     IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
-    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2);
+    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2),
+    BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
+    MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
+    LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
+    HV_TRANSFORMER(3, 2048, true, false), EV_TRANSFORMER(4, 8192, true, false),
+    CHARGEPAD_BATBOX(1, 40000, false, true), CHARGEPAD_CESU(2, 300000, false, true),
+    CHARGEPAD_MFE(3, 4000000, false, true), CHARGEPAD_MFSU(4, 40000000, false, true);
 
     final String id = name().toLowerCase(Locale.ROOT);
-    final int ticks, rate, capacity;
+    final int ticks, rate, capacity, gridTier;
+    final boolean transformer, pad;
     DeferredBlock<MachineBlock> block;
     DeferredHolder<RecipeType<?>, RecipeType<MachineRecipe>> type;
     DeferredHolder<RecipeSerializer<?>, MachineRecipe.Serializer> serializer;
 
     Machine(int ticks, int rate) {
+        gridTier = 0;
+        transformer = pad = false;
         this.ticks = ticks;
         this.rate = rate;
         capacity = ticks == 0 ? 4000 : ticks * rate;
     }
+
+    Machine(int tier, int capacity, boolean transformer, boolean pad) {
+        this.gridTier = tier;
+        this.capacity = capacity;
+        this.transformer = transformer;
+        this.pad = pad;
+        ticks = rate = 0;
+    }
+
+    boolean gridDevice() { return gridTier > 0; }
+    boolean twoSlots() { return this == GENERATOR || gridDevice(); }
+    boolean ports(BlockState state, Direction side) {
+        return this != IRON_FURNACE && !(pad && side == Direction.UP);
+    }
+
+    static int voltage(int tier) { return 32 << (2 * Math.clamp(tier - 1, 0, 4)); }
 
     boolean electric() { return ticks > 0 && rate > 0; }
 
@@ -75,6 +101,7 @@ enum Machine {
                     out.accept(SPEED.get());
                     out.accept(STORAGE.get());
                     out.accept(TRANSFORMER.get());
+                    CableBlock.populate(out);
                     Materials.populate(out);
                 }).build());
         BLOCKS.register(bus);

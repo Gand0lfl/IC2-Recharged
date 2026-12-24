@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,6 +21,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     private static final int[] TOP = {INPUT, POWER, OUTPUT}, SIDE = {POWER, INPUT, OUTPUT},
             BOTTOM = {OUTPUT, INPUT, POWER}, CHARGE = {INPUT, POWER}, FUEL = {POWER, INPUT},
             PROCESS = {INPUT, OUTPUT}, RESULT = {OUTPUT, INPUT};
+    private static final int[] NO_SLOTS = {};
     final Machine machine;
     private NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     double energy;
@@ -117,6 +119,12 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (slot >= 3) return machine.electric() && MachineRates.upgrade(stack);
         if (slot == OUTPUT) return false;
         if (slot == POWER && machine.electric() && MachineRates.disposableEnergy(stack) > 0) return true;
+        if (machine.gridDevice()) {
+            if (machine.transformer) return false;
+            if (slot == POWER && MachineRates.disposableEnergy(stack) > 0) return true;
+            return stack.getItem() instanceof BatteryItem battery
+                    && battery.transfer(stack, 1, machine.gridTier, slot == INPUT, true) > 0;
+        }
         if (slot == INPUT && machine != Machine.GENERATOR) {
             if (level == null || MachineRates.upgrade(stack)) return false;
             // InvSlotProcessable tests the ingredient independently of the current count.
@@ -134,6 +142,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier()); }
     @Override public int[] getSlotsForFace(Direction side) {
+        if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
         if (machine.electric()) return side == Direction.DOWN ? RESULT : PROCESS;
         if (machine == Machine.GENERATOR) return side == Direction.UP ? CHARGE : FUEL;
         return side == Direction.UP ? TOP : side == Direction.DOWN ? BOTTOM : SIDE;
@@ -147,7 +156,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     private boolean accessible(int slot) {
         return slot >= 0 && slot < 3 && !(machine.electric() && slot == POWER)
-                && !(machine == Machine.GENERATOR && slot == OUTPUT);
+                && !(machine.twoSlots() && slot == OUTPUT) && !machine.transformer;
     }
 
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
@@ -158,7 +167,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     private boolean canOutput(int slot) {
         if (!accessible(slot) || getItem(slot).isEmpty()) return false;
-        return slot == OUTPUT || (slot == INPUT && machine == Machine.GENERATOR)
+        return slot == OUTPUT || (slot == INPUT && machine.twoSlots())
                 || !canPlaceItem(slot, getItem(slot));
     }
 
@@ -171,7 +180,9 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         be.refreshRates();
         double oldEU = be.energy;
         int oldProgress = be.progress, oldFuel = be.fuel;
-        boolean active = be.machine == Machine.GENERATOR ? be.generate(level) : be.process(level);
+        boolean active;
+        if (be.machine.gridDevice()) active = be.tickGridDevice();
+        else active = be.machine == Machine.GENERATOR ? be.generate(level) : be.process(level);
         if (active != state.getValue(MachineBlock.LIT))
             level.setBlock(pos, state.setValue(MachineBlock.LIT, active), 3);
         if (oldEU != be.energy || oldProgress != be.progress || oldFuel != be.fuel || active)
@@ -203,22 +214,70 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 active = true;
             }
         }
-        // Direct neighbours only until the cable network is implemented.
-        double budget = Math.min(32, energy);
-        for (Direction side : Direction.values()) {
-            if (budget <= 0) break;
-            var target = worldPosition.relative(side);
-            if (world.hasChunkAt(target) && world.getBlockEntity(target) instanceof MachineEntity other
-                    && other.machine.electric()) {
-                double moved = Math.min(budget, other.rates.capacity() - other.energy);
-                if (moved <= 0) continue;
-                other.energy += moved;
-                energy -= moved;
-                budget -= moved;
-                other.setChanged();
+        EuGrid.send(this, Machine.voltage(1));
+        return active;
+    }
+
+    private boolean stepUp() {
+        return machine.transformer && level.hasNeighborSignal(worldPosition);
+    }
+
+    boolean emits(Direction direction) {
+        if (machine == Machine.GENERATOR) return true;
+        if (!machine.gridDevice() || !machine.ports(getBlockState(), direction)) return false;
+        boolean front = direction == getBlockState().getValue(MachineBlock.FACING);
+        return machine.transformer ? front == stepUp() : front;
+    }
+
+    boolean acceptsEnergy(Direction direction, int voltage) {
+        if (machine.electric()) return voltage <= Machine.voltage(rates.tier());
+        if (!machine.gridDevice() || !machine.ports(getBlockState(), direction) || emits(direction)) return false;
+        int tier = machine.gridTier + (machine.transformer && !stepUp() ? 1 : 0);
+        return voltage <= Machine.voltage(tier);
+    }
+
+    private boolean tickGridDevice() {
+        int voltage = Machine.voltage(machine.gridTier + (stepUp() ? 1 : 0));
+        boolean chargingPlayer = false;
+        if (!machine.transformer) {
+            var cell = getItem(INPUT);
+            if (cell.getItem() instanceof BatteryItem battery)
+                energy -= battery.transfer(cell, energy, machine.gridTier, true, false);
+            var supply = getItem(POWER);
+            double space = machine.capacity - energy;
+            if (space > 0 && supply.getItem() instanceof BatteryItem battery) {
+                energy += battery.transfer(supply, space, machine.gridTier, false, false);
+            } else if (space > 0) {
+                int value = MachineRates.disposableEnergy(supply);
+                if (value > 0) {
+                    energy += value;
+                    supply.shrink(1);
+                }
             }
         }
-        return active;
+        if (machine.pad && level.getGameTime() % 4 == 0) {
+            var area = new AABB(worldPosition.above()).contract(0, 0.75, 0);
+            double remaining = Math.min(energy, voltage);
+            for (var player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
+                if (player.isSpectator()) continue;
+                for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
+                    var item = player.getInventory().getItem(i);
+                    if (item.getItem() instanceof BatteryItem battery) {
+                        double supplied = battery.transfer(item, remaining, machine.gridTier, true, false);
+                        if (supplied <= 0) continue;
+                        remaining -= supplied;
+                        energy -= supplied;
+                        chargingPlayer = true;
+                        player.getInventory().setChanged();
+                    }
+                }
+            }
+        } else if (machine.pad) {
+            chargingPlayer = getBlockState().getValue(MachineBlock.LIT);
+        }
+        // A step-up transformer accumulates the high-voltage packet before it sends.
+        if (!machine.transformer || !stepUp() || energy >= voltage) EuGrid.send(this, voltage);
+        return machine.pad ? chargingPlayer : machine.transformer && stepUp();
     }
 
     private boolean process(Level world) {

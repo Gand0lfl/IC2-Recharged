@@ -59,7 +59,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             y += h;
         }
         for (var slot : menu.slots) {
-            if (menu.kind() != Machine.GENERATOR && slot.index == 2)
+            if (!menu.kind().twoSlots() && slot.index == 2)
                 part(g, slot.x - 5, slot.y - 5, 99, 35, 26, 26);
             else part(g, slot.x - 1, slot.y - 1, 103, 7, 18, 18);
         }
@@ -69,6 +69,11 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         panel(g);
         var kind = menu.kind();
         double charge = Math.clamp((double) menu.energy() / Math.max(1, menu.capacity()), 0, 1);
+        if (kind.gridDevice()) {
+            part(g, 96, 28, 128, 0, 32, 32);
+            part(g, 100, 39, 132, 43, (int) Math.round(24 * charge), 9);
+            return;
+        }
         if (kind.electric()) {
             part(g, 55, 36, 96, 64, 16, 16);
             int h = (int) Math.round(13 * charge);
@@ -102,7 +107,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (menu.furnace()) g.renderItem(bottle, leftPos + 8, topPos + 52);
         renderTooltip(g, mouseX, mouseY);
         if ((menu.kind().electric() && isHovering(55, 36, 16, 16, mouseX, mouseY))
-                || (menu.kind() == Machine.GENERATOR && isHovering(96, 28, 32, 32, mouseX, mouseY)))
+                || (menu.kind().twoSlots() && isHovering(96, 28, 32, 32, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.energy() + " / " + menu.capacity() + " EU"), mouseX, mouseY);
     }
 }

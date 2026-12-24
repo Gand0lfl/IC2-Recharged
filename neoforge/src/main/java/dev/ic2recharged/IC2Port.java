@@ -32,6 +32,7 @@ public final class IC2Port {
         Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);
+        CableBlock.register(bus);
         Machine.register(bus);
     }
 }

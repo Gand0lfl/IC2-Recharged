@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " c ",
+    "CEB",
+    " c "
+  ],
+  "key": {
+    "E": {
+      "item": "ic2recharged:mv_transformer"
+    },
+    "c": {
+      "item": "ic2recharged:gold_cable_2"
+    },
+    "B": {
+      "item": "ic2recharged:advanced_re_battery"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:hv_transformer"
+  }
+}
