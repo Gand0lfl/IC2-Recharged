@@ -44,6 +44,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    private static final ResourceLocation BENCH = background("guiindustrialworkbench");
     private static final ResourceLocation CUTTER = background("guiblockcutter");
     private static final ResourceLocation CANNER = background("guicanner");
     private static final ResourceLocation CAN_ARROW = background("overlay/canner_arrow");
@@ -73,6 +74,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     MachineScreen(MachineMenu menu, Inventory player, Component title) {
         super(menu, player, title);
         imageHeight = menu.kind().screenHeight();
+        if (menu.kind() == Machine.INDUSTRIAL_WORKBENCH) imageWidth = 194;
     }
 
     @Override protected void init() {
@@ -85,6 +87,12 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0))
                     .bounds(leftPos + (storage ? 152 : 65), topPos + (storage ? 4 : 53), 20, 20).build());
             shownMode = -1;
+        }
+        if (menu.kind() == Machine.INDUSTRIAL_WORKBENCH) {
+            addRenderableWidget(Button.builder(Component.empty(), button ->
+                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0))
+                    .bounds(leftPos + 93, topPos + 42, 16, 16)
+                    .tooltip(Tooltip.create(Component.translatable("gui.ic2recharged.clear"))).build());
         }
         if (menu.furnace()) {
             addRenderableWidget(Button.builder(Component.empty(), button ->
@@ -215,7 +223,17 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    @Override public void onClose() {
+        if (menu.canReturn()) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 20);
+        else super.onClose();
+    }
+
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (menu.kind() == Machine.INDUSTRIAL_WORKBENCH && isHovering(173, 3, 18, 108, x, y)) {
+            int side = Math.clamp((int) (y - topPos - 3) / 18, 0, 5);
+            if (!menu.adjacent(side).isEmpty()) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, side + 1);
+            return true;
+        }
         if (menu.kind() == Machine.CANNER && (button == 0 || button == 1)) {
             int event = isHovering(63, 81, 50, 14, x, y) ? (menu.mode() + (button == 0 ? 1 : 3)) % 4
                     : isHovering(77, 64, 22, 13, x, y) ? 5 : -1;
@@ -230,6 +248,11 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override protected void renderBg(GuiGraphics g, float delta, int mouseX, int mouseY) {
         var kind = menu.kind();
         double charge = Math.clamp((double) menu.energy() / Math.max(1, menu.capacity()), 0, 1);
+        if (kind == Machine.INDUSTRIAL_WORKBENCH) {
+            g.blit(BENCH, leftPos, topPos, 0, 0, 194, 228);
+            for (int i = 0; i < 6; i++) g.renderItem(menu.adjacent(i), leftPos + 174, topPos + 4 + i * 18);
+            return;
+        }
         if (kind.auxiliaryInput()) {
             packaging(g, charge);
             return;
@@ -317,6 +340,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         var kind = menu.kind();
+        if (kind == Machine.INDUSTRIAL_WORKBENCH) {
+            g.drawString(font, title, 88 - font.width(title) / 2, 6, 0x404040, false);
+            return;
+        }
         if (kind == Machine.ELECTRIC_HEAT_GENERATOR) {
             var output = Component.translatable("gui.ic2recharged.hUmax", menu.data.get(13), menu.data.get(14));
             g.drawString(font, output, 88 - font.width(output) / 2, 68, 5752026, false);
@@ -368,6 +395,16 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             g.renderItem(icon, modeButton.getX() + 2, modeButton.getY() + 2);
         }
         if (menu.furnace()) g.renderItem(bottle, leftPos + 8, topPos + 52);
+        if (menu.kind() == Machine.INDUSTRIAL_WORKBENCH) {
+            part(g, 94, 43, 210, 47, 14, 14);
+            if (isHovering(173, 3, 18, 108, mouseX, mouseY)) {
+                int side = Math.clamp((mouseY - topPos - 3) / 18, 0, 5);
+                var icon = menu.adjacent(side);
+                var hint = icon.isEmpty() ? Component.translatable("gui.ic2recharged.adjacent")
+                        : icon.getHoverName().copy().append(" · ").append(Component.translatable("gui.ic2recharged.side." + side));
+                g.renderTooltip(font, hint, mouseX, mouseY);
+            }
+        }
         renderTooltip(g, mouseX, mouseY);
         boolean wash = menu.kind() == Machine.ORE_WASHING_PLANT;
         if ((wash && isHovering(60, 20, 20, 55, mouseX, mouseY))

@@ -1,0 +1,24 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    " T ",
+    "HMC"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:crafting_table"
+    },
+    "H": {
+      "item": "ic2recharged:forge_hammer"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "C": {
+      "item": "ic2recharged:cutter"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:industrial_workbench"
+  }
+}

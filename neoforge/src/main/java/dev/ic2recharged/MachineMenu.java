@@ -15,6 +15,14 @@ final class MachineMenu extends AbstractContainerMenu {
     private final Machine machine;
     private final Player owner;
     private final int playerStart;
+    private Workbench bench;
+    private MachineEntity parentBench;
+    private final DataSlot returnButton = DataSlot.standalone();
+    private final ContainerData adjacent = new SimpleContainerData(6);
+    boolean canReturn() { return returnButton.get() == 1; }
+    ItemStack adjacent(int index) {
+        return new ItemStack(net.minecraft.world.item.Item.byId(adjacent.get(index) & 65535));
+    }
     final ContainerData data;
 
     MachineMenu(int id, Inventory player, Machine kind) {
@@ -32,8 +40,12 @@ final class MachineMenu extends AbstractContainerMenu {
         owner = player.player;
         this.data = data;
         addDataSlots(data);
+        addDataSlot(returnButton);
         int x = kind == Machine.METAL_FORMER ? 17 : kind == Machine.GENERATOR ? 57 : 56;
-        if (kind == Machine.BLOCK_CUTTER) {
+        if (kind == Machine.INDUSTRIAL_WORKBENCH) {
+            addDataSlots(adjacent);
+            bench = new Workbench(inventory, owner, this::addSlot);
+        } else if (kind == Machine.BLOCK_CUTTER) {
             machineSlot(0, 27, 17);
             machineSlot(1, 27, 53);
             machineSlot(2, 116, 39);
@@ -130,8 +142,45 @@ final class MachineMenu extends AbstractContainerMenu {
     boolean furnace() { return machine == Machine.IRON_FURNACE || machine == Machine.ELECTRIC_FURNACE; }
     @Override public boolean stillValid(Player player) { return machineSlots.stillValid(player); }
 
+    @Override public void broadcastChanges() {
+        if (bench != null && machineSlots instanceof MachineEntity be) {
+            bench.refresh();
+            for (int i = 0; i < 6; i++) {
+                var other = Workbench.neighbour(be, i);
+                adjacent.set(i, other == null ? 0 : net.minecraft.world.item.Item.getId(other.machine.block.get().asItem()));
+            }
+        }
+        super.broadcastChanges();
+    }
+
+    @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return !(slot instanceof ResultSlot) && super.canTakeItemForPickAll(stack, slot);
+    }
+
     @Override public boolean clickMenuButton(Player player, int action) {
+        if (action == 20 && parentBench != null) {
+            if (parentBench.stillValid(player)) player.openMenu(parentBench);
+            else player.closeContainer();
+            return true;
+        }
         if (!stillValid(player)) return false;
+        if (bench != null && machineSlots instanceof MachineEntity be) {
+            if (action == 0) {
+                bench.clear();
+                return true;
+            }
+            if (action < 1 || action > 6) return false;
+            var target = Workbench.neighbour(be, action - 1);
+            if (target == null || !target.stillValid(player)) return false;
+            player.openMenu(target);
+            if (player.containerMenu instanceof MachineMenu next && next.machineSlots == target) {
+                next.parentBench = be;
+                next.returnButton.set(1);
+                next.broadcastChanges();
+                return true;
+            }
+            return false;
+        }
         if (machine == Machine.CANNER && machineSlots instanceof MachineEntity be) {
             if (action == 5) return be.canner.swap();
             if (action < 0 || action >= 4) return false;
@@ -151,6 +200,7 @@ final class MachineMenu extends AbstractContainerMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        if (bench != null) return bench.shift(this, index, playerStart);
         var slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var stack = slot.getItem();

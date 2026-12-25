@@ -424,6 +424,64 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void workbenchTools(GameTestHelper test) {
+        var world = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var bench = place(test, Machine.INDUSTRIAL_WORKBENCH, 3);
+        player.setPos(bench.getBlockPos().getCenter());
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, java.util.List.of(
+                ItemStack.EMPTY, new ItemStack(Items.CRAFTING_TABLE), ItemStack.EMPTY,
+                item("forge_hammer"), item("machine"), item("cutter")));
+        var recipe = world.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                input, world).orElseThrow().value();
+        var crafted = recipe.assemble(input, world.registryAccess());
+        test.assertTrue(crafted.is(bench.machine.block.get().asItem())
+                && recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty), "Consume both tools");
+        bench.machine.block.get().setPlacedBy(world, bench.getBlockPos(), bench.getBlockState(), player, crafted);
+        output(test, bench, 27, "forge_hammer", 1);
+        output(test, bench, 29, "cutter", 1);
+        bench.setItem(28, new ItemStack(Items.IRON_INGOT, 2));
+        bench.setItem(30, item("copper_plate"));
+        var menu = (MachineMenu) bench.createMenu(1, player.getInventory());
+        test.assertTrue(menu.slots.size() == 70 && menu.getSlot(32).getItem().is(item("iron_plate").getItem())
+                && menu.getSlot(33).getItem().getCount() == 2, "Two tool outputs");
+        menu.quickMoveStack(player, 32);
+        menu.quickMoveStack(player, 33);
+        test.assertTrue(bench.getItem(27).getDamageValue() == 1 && bench.getItem(29).getDamageValue() == 1
+                && bench.getItem(28).getCount() == 1 && bench.getItem(30).isEmpty(), "Tool wear");
+        output(test, bench, 26, "iron_plate", 1);
+        output(test, bench, 25, "copper_cable_0", 2);
+        var drop = net.minecraft.world.level.block.Block.getDrops(bench.getBlockState(), world,
+                bench.getBlockPos(), bench).getFirst();
+        var second = place(test, Machine.INDUSTRIAL_WORKBENCH, 5);
+        second.machine.block.get().setPlacedBy(world, second.getBlockPos(), second.getBlockState(), player, drop);
+        test.assertTrue(second.getItem(27).isEmpty() && second.getItem(29).isEmpty(), "Repeated placement duplicates tools");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void workbenchGrid(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var bench = place(test, Machine.INDUSTRIAL_WORKBENCH, 3);
+        player.setPos(bench.getBlockPos().getCenter());
+        bench.setItem(1, new ItemStack(Items.OAK_PLANKS));
+        bench.setItem(4, new ItemStack(Items.OAK_PLANKS));
+        bench.setItem(9, new ItemStack(Items.OAK_PLANKS, 5));
+        var menu = (MachineMenu) bench.createMenu(1, player.getInventory());
+        test.assertTrue(menu.getSlot(31).getItem().is(Items.STICK), "Offset stick recipe");
+        menu.quickMoveStack(player, 31);
+        test.assertTrue(bench.getItem(1).getCount() == 3 && bench.getItem(4).getCount() == 2
+                && bench.getItem(9).isEmpty() && bench.getItem(26).getCount() == 4, "Refill before consumption");
+        var data = bench.saveWithoutMetadata(test.getLevel().registryAccess());
+        bench.loadWithComponents(data, test.getLevel().registryAccess());
+        test.assertTrue(menu.clickMenuButton(player, 0) && bench.getItem(1).isEmpty() && bench.getItem(4).isEmpty()
+                && bench.getItem(9).getCount() == 5 && !menu.getSlot(31).hasItem(), "Clear grid after reload");
+        var handler = test.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, bench.getBlockPos(), Direction.DOWN);
+        test.assertTrue(handler.getSlots() == 22 && handler.extractItem(0, 1, false).isEmpty(), "Storage insert only");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void creativeTab(GameTestHelper test) {
         var world = test.getLevel();
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "industrial"));

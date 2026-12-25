@@ -119,7 +119,8 @@ final class EuGrid {
         MachineEntity machine = null;
         if (state.getBlock() instanceof CableBlock cable) {
             if (!cable.passes(level, pos)) return;
-        } else if (state.getBlock() instanceof MachineBlock block && block.machine != Machine.IRON_FURNACE && block.machine != Machine.BLAST_FURNACE
+        } else if (state.getBlock() instanceof MachineBlock block && block.machine != Machine.IRON_FURNACE
+                && block.machine != Machine.BLAST_FURNACE && block.machine != Machine.INDUSTRIAL_WORKBENCH
                 && level.getBlockEntity(pos) instanceof MachineEntity be) machine = be;
         else return;
 

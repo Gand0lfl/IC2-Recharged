@@ -45,11 +45,19 @@ class MachineBlock extends AbstractFurnaceBlock {
         if (level.getBlockEntity(pos) instanceof MachineEntity be) player.openMenu(be);
     }
 
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                                      net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (machine == Machine.INDUSTRIAL_WORKBENCH && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof MachineEntity be) Workbench.installTools(be, stack);
+    }
+
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MachineEntity(pos, state);
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return null;
         if (level.isClientSide && (machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));

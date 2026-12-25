@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/resource/machine",
+    "down": "ic2recharged:block/machine/misc/industrial_workbench_bottom",
+    "up": "ic2recharged:block/machine/misc/industrial_workbench_top",
+    "north": "ic2recharged:block/machine/misc/industrial_workbench_front",
+    "east": "ic2recharged:block/machine/misc/industrial_workbench_right",
+    "south": "ic2recharged:block/machine/misc/industrial_workbench_back",
+    "west": "ic2recharged:block/machine/misc/industrial_workbench_left"
+  }
+}

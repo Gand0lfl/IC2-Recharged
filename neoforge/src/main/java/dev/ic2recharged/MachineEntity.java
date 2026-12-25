@@ -201,12 +201,14 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.accepts(this, level, slot, stack);
         if (machine.canning() && (slot == INPUT || slot == 7))
             return Canning.accepts(mode, slot, stack, getItem(slot == INPUT ? 7 : INPUT));
         return accepts(level, machine, slot, stack, rates.tier(), mode);
     }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.INSERT;
         if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return COILS;
         if (machine.specialFurnace()) return machine == Machine.BLAST_FURNACE ? BLAST : INDUCTION;
         if (machine.auxiliaryInput()) return AUX;
@@ -231,6 +233,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return slot >= 9 && slot < 31 && canPlaceItem(slot, stack);
         int first = preferred(side);
         return accessible(slot) && canPlaceItem(slot, stack)
                 && (machine.heatPort() || machine.specialFurnace() || first == slot || first < 0 || !canPlaceItem(first, stack));
@@ -243,6 +246,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return false;
         int first = preferred(side);
         return canOutput(slot) && (machine.specialFurnace() || slot >= 7 || first == slot || !canOutput(first));
     }

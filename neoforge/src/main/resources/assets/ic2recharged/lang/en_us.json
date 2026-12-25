@@ -292,5 +292,14 @@
   "fluid_type.ic2recharged.coolant": "Coolant",
   "fluid_type.ic2recharged.biomass": "Biomass",
   "fluid_type.ic2recharged.construction_foam": "Construction Foam",
-  "item.ic2recharged.filled_cell": "Universal Fluid Cell"
+  "item.ic2recharged.filled_cell": "Universal Fluid Cell",
+  "block.ic2recharged.industrial_workbench": "Industrial Workbench",
+  "gui.ic2recharged.adjacent": "Nearby machines",
+  "gui.ic2recharged.side.0": "Top",
+  "gui.ic2recharged.side.1": "North",
+  "gui.ic2recharged.side.2": "South",
+  "gui.ic2recharged.side.3": "West",
+  "gui.ic2recharged.side.4": "East",
+  "gui.ic2recharged.side.5": "Bottom",
+  "gui.ic2recharged.clear": "Clear"
 }

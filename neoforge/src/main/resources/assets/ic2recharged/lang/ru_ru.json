@@ -292,5 +292,14 @@
   "fluid_type.ic2recharged.coolant": "Хладагент",
   "fluid_type.ic2recharged.biomass": "Биомасса",
   "fluid_type.ic2recharged.construction_foam": "Строительная пена",
-  "item.ic2recharged.filled_cell": "Универсальная жидкостная капсула"
+  "item.ic2recharged.filled_cell": "Универсальная жидкостная капсула",
+  "block.ic2recharged.industrial_workbench": "Промышленный верстак",
+  "gui.ic2recharged.adjacent": "Машины рядом",
+  "gui.ic2recharged.side.0": "Верх",
+  "gui.ic2recharged.side.1": "Север",
+  "gui.ic2recharged.side.2": "Юг",
+  "gui.ic2recharged.side.3": "Запад",
+  "gui.ic2recharged.side.4": "Восток",
+  "gui.ic2recharged.side.5": "Низ",
+  "gui.ic2recharged.clear": "Очистить сетку"
 }

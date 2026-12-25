@@ -42,6 +42,7 @@
     "ic2recharged:electric_heat_generator",
     "ic2recharged:block_cutter",
     "ic2recharged:solid_canner",
-    "ic2recharged:canner"
+    "ic2recharged:canner",
+    "ic2recharged:industrial_workbench"
   ]
 }
