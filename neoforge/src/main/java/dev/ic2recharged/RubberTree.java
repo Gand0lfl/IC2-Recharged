@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,6 +44,10 @@ final class RubberTree {
         Sapling() { super(TreeGrower.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)); }
 
         @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (!state.canSurvive(level, pos)) {
+                level.destroyBlock(pos, true);
+                return;
+            }
             if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextInt(30) == 0)
                 advanceTree(level, pos, state, random);
         }
@@ -59,12 +62,13 @@ final class RubberTree {
     }
 
     static boolean grow(LevelAccessor level, BlockPos base, RandomSource random) {
-        var soil = level.getBlockState(base.below());
-        if (!soil.is(BlockTags.DIRT) && !soil.is(Blocks.FARMLAND)) return false;
+        if (!Materials.SAPLING.get().defaultBlockState().canSurvive(level, base)) return false;
         if (!level.isEmptyBlock(base) && !level.getBlockState(base).is(Materials.SAPLING.get())) return false;
         int space = 1;
         while (space < 8 && !level.isOutsideBuildHeight(base.above(space)) && level.isEmptyBlock(base.above(space))) space++;
         if (space < 2) return false;
+        // WorldGenRubTree.grow: reduce the available height once, then draw resin and
+        // leaves in layer order. The crown loop below draws again on each condition check.
         int height = space - random.nextInt(space / 2 + 1);
         int chance = 25;
         for (int y = 0; y < height; y++) {

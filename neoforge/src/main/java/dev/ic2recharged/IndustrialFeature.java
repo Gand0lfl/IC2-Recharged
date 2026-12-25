@@ -20,7 +20,7 @@ final class IndustrialFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        if (trees) return grove(ctx.level(), ctx.origin(), ctx.random());
+        if (trees) return grove(ctx.level(), ctx.origin());
         boolean placed = false;
         for (Ore ore : Ore.values()) {
             var config = vein(ore);
@@ -41,7 +41,18 @@ final class IndustrialFeature extends Feature<NoneFeatureConfiguration> {
         return new OreConfiguration(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), state, ore.size);
     }
 
-    private static boolean grove(WorldGenLevel level, BlockPos origin, RandomSource random) {
+    // Ic2WorldDecorator gives rubber trees their own java.util.Random stream per chunk.
+    static RandomSource treeRandom(long seed, int chunkX, int chunkZ) {
+        var random = RandomSource.create(seed);
+        long xSeed = random.nextLong() >> 3;
+        long zSeed = random.nextLong() >> 3;
+        random.setSeed((xSeed * chunkX + zSeed * chunkZ) ^ seed);
+        random.setSeed(random.nextLong());
+        return random;
+    }
+
+    private static boolean grove(WorldGenLevel level, BlockPos origin) {
+        var random = treeRandom(level.getSeed(), origin.getX() >> 4, origin.getZ() >> 4);
         int score = 0;
         for (int i = 0; i < 4; i++) {
             var sample = origin.offset(8 + (i % 2) * 15, 0, 8 + (i / 2) * 15).atY(level.getSeaLevel());

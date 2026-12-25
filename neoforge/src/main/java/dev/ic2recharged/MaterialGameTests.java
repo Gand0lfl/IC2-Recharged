@@ -115,4 +115,44 @@ public class MaterialGameTests {
         test.assertTrue(recipe.getRemainingItems(input).get(1).getDamageValue() == 1, "Hammer durability");
         test.succeed();
     }
+
+    @GameTest(template = "grove")
+    public static void rubberTreeProfiles(GameTestHelper test) {
+        var world = test.getLevel();
+        var base = test.absolutePos(new BlockPos(4, 2, 4));
+        world.setBlockAndUpdate(base.below(), Blocks.DIRT.defaultBlockState());
+        var heights = new int[9];
+        var crowns = new java.util.HashSet<Long>();
+        long signature = 0;
+        // Golden sample from WorldGenRubTree.grow (2.8.222), on unobstructed dirt.
+        // Each layer is scanned in X/Z order. Air=0, plain trunk=1, wet sides=2..5, leaves=6.
+        for (int seed = 0; seed < 64; seed++) {
+            var rng = RandomSource.create(seed);
+            if ((seed & 1) == 0) {
+                var sapling = Materials.SAPLING.get();
+                world.setBlockAndUpdate(base, sapling.defaultBlockState());
+                sapling.performBonemeal(world, rng, base, world.getBlockState(base));
+            } else test.assertTrue(RubberTree.grow(world, base, rng), "Tree failed at seed " + seed);
+            int height = 0;
+            long shape = 0;
+            for (int y = 0; y < 12; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                var at = base.offset(x, y, z);
+                var state = world.getBlockState(at);
+                int value = 0;
+                if (state.is(Materials.LOG.get())) {
+                    height++;
+                    value = 1 + state.getValue(RubberTree.SPOT);
+                } else if (state.is(Materials.LEAVES.get())) value = 6;
+                signature = signature * 31 + value;
+                shape = shape * 31 + (value == 6 ? 1 : 0);
+                if (value != 0) world.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+            heights[height]++;
+            crowns.add(shape);
+        }
+        test.assertTrue(java.util.Arrays.equals(heights, new int[]{0,0,0,0,12,14,14,12,12}), "Trunk height distribution");
+        test.assertTrue(crowns.size() == 64, "Repeated canopy");
+        test.assertTrue(signature == 146607039186414466L, "Tree shapes or resin directions changed: " + signature);
+        test.succeed();
+    }
 }
