@@ -28,6 +28,9 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     private static final int[] WASH = {INPUT, 9, OUTPUT, 7, 8, 10}, SPIN = {INPUT, OUTPUT, 7, 8};
     final Machine machine;
     final ProcessTank tank;
+    final CannerTanks canner;
+    boolean weakBlade;
+    private static final int[] AUX = {INPUT, 7, OUTPUT};
     int heat, workHeat = 5000, transmitted, duration = 300;
     boolean heating;
 
@@ -71,10 +74,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         machine = ((MachineBlock) state.getBlock()).machine;
         rates = MachineRates.calculate(machine, 0, 0, 0);
         tank = machine == Machine.ORE_WASHING_PLANT || machine == Machine.BLAST_FURNACE ? new ProcessTank(this) : null;
+        canner = machine == Machine.CANNER ? new CannerTanks(this) : null;
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
     }
 
-    static final int DATA_COUNT = 15;
+    static final int DATA_COUNT = 20;
     private final ContainerData data = new ContainerData() {
         public int get(int i) {
             return switch (i) {
@@ -92,6 +96,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 case 11 -> tank == null ? workHeat : tank.getCapacity();
                 case 12 -> heat;
                 case 13 -> transmitted;
+                case 15 -> weakBlade ? 1 : 0;
+                case 16, 17, 18, 19 -> canner == null ? 0 : canner.data(i - 16);
                 case 14 -> machine == Machine.ELECTRIC_HEAT_GENERATOR ? ThermalMachines.bandwidth(MachineEntity.this) : 0;
                 default -> 0;
             };
@@ -112,6 +118,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
+        if (canner != null) canner.save(tag, provider);
         if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
         if (machine.heatPort()) tag.putInt(machine == Machine.BLAST_FURNACE ? "heat" : "HeatBuffer", heat);
         if (machine == Machine.CENTRIFUGE || machine == Machine.INDUCTION_FURNACE) tag.putShort("heat", (short) heat);
@@ -131,6 +138,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (tank != null) tank.restore(tag.getInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water"));
         heat = tag.getInt(machine == Machine.ELECTRIC_HEAT_GENERATOR ? "HeatBuffer" : "heat");
         energy = Math.max(0, tag.getDouble("EU"));
+        if (canner != null) canner.load(tag, provider);
         mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
         experience = tag.getDouble("Experience");
         progress = tag.getInt("Progress");
@@ -163,6 +171,9 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             if (machine == Machine.INDUCTION_FURNACE && slot == 3) slot = INPUT;
             else if (slot >= 2) return false;
         }
+        if (slot == 7 && machine == Machine.BLOCK_CUTTER) return stack.getItem() instanceof CuttingBlade;
+        if (machine.canning() && (slot == INPUT || slot == 7))
+            return Canning.accepts(mode, slot, stack, ItemStack.EMPTY);
         if (slot >= 7) return slot == 9 && machine == Machine.ORE_WASHING_PLANT && ProcessTank.accepts(stack, false);
         if (slot >= 3 && stack.is(Machine.INVERTER.get())) return machine == Machine.CENTRIFUGE;
         if (slot >= 3) return machine.electric() && MachineRates.upgrade(stack);
@@ -189,11 +200,16 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 && battery.transfer(stack, 1, tier, machine == Machine.GENERATOR, true) > 0;
     }
 
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier(), mode); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (machine.canning() && (slot == INPUT || slot == 7))
+            return Canning.accepts(mode, slot, stack, getItem(slot == INPUT ? 7 : INPUT));
+        return accepts(level, machine, slot, stack, rates.tier(), mode);
+    }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
         if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return COILS;
         if (machine.specialFurnace()) return machine == Machine.BLAST_FURNACE ? BLAST : INDUCTION;
+        if (machine.auxiliaryInput()) return AUX;
         if (machine.multiOutput()) return tank == null ? SPIN : WASH;
         if (machine.electric()) return side == Direction.DOWN ? RESULT : PROCESS;
         if (machine == Machine.GENERATOR) return side == Direction.UP ? CHARGE : FUEL;
@@ -389,6 +405,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (machine.specialFurnace() || machine.heatPort()) return ThermalMachines.tick(this);
+        if (machine.canning()) return Canning.tick(this);
         if (machine.multiOutput()) return OreProcessing.tick(this);
         var input = new SingleRecipeInput(getItem(INPUT));
         RecipeHolder<? extends Recipe<SingleRecipeInput>> holder = null;
@@ -402,6 +419,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         var result = holder == null ? ItemStack.EMPTY : holder.value().assemble(input, world.registryAccess());
         boolean ready = !result.isEmpty() && (output.isEmpty() || (ItemStack.isSameItemSameComponents(result, output)
                 && result.getCount() + output.getCount() <= output.getMaxStackSize()));
+        if (machine == Machine.BLOCK_CUTTER) {
+            weakBlade = !(getItem(7).getItem() instanceof CuttingBlade blade)
+                    || ready && ((MachineRecipe) holder.value()).requirement > blade.hardness;
+            ready &= !weakBlade;
+        }
         if (!ready) progress = 0;
         if (machine == Machine.IRON_FURNACE) {
             if (ready && fuel <= 0) ignite(1);

@@ -44,7 +44,8 @@ final class MachineRecipe extends SingleItemRecipe {
                     ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.result),
                     ItemStack.STRICT_CODEC.listOf(0, machine.multiOutput() ? 2 : machine == Machine.BLAST_FURNACE ? 1 : 0)
                             .optionalFieldOf("byproducts", List.of()).forGetter(r -> r.byproducts),
-                    (machine == Machine.BLAST_FURNACE ? Codec.intRange(1, 8000).fieldOf("air_per_tick")
+                    (machine == Machine.BLOCK_CUTTER ? Codec.intRange(1, 9).fieldOf("hardness")
+                            : machine == Machine.BLAST_FURNACE ? Codec.intRange(1, 8000).fieldOf("air_per_tick")
                             : machine.multiOutput() ? Codec.intRange(1, machine == Machine.CENTRIFUGE ? 5000 : 8000)
                             .fieldOf(machine == Machine.CENTRIFUGE ? "min_heat" : "water") : MapCodec.unit(0))
                             .forGetter(r -> r.requirement),

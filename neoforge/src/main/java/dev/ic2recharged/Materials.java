@@ -19,6 +19,8 @@ final class Materials {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(IC2Port.MOD_ID);
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, IC2Port.MOD_ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, IC2Port.MOD_ID);
+    static final DeferredHolder<SoundEvent, SoundEvent> EAT = SOUNDS.register("tools.eat",
+            id -> SoundEvent.createVariableRangeEvent(id));
     static final DeferredHolder<SoundEvent, SoundEvent> TAP_SOUND = SOUNDS.register("tools.treetap",
             id -> SoundEvent.createVariableRangeEvent(id));
     static final Map<String, DeferredBlock<Block>> ROCKS = new LinkedHashMap<>();
@@ -28,6 +30,13 @@ final class Materials {
     static final DeferredBlock<RubberTree.Sapling> SAPLING = BLOCKS.register("rubber_sapling", RubberTree.Sapling::new);
     static final DeferredItem<Item> COIL = ITEMS.registerSimpleItem("coil");
     static final DeferredItem<Item> CELL = ITEMS.registerSimpleItem("fluid_cell");
+    static final DeferredItem<Item> FILLED_CELL = ITEMS.register("filled_cell", () -> new Item(new Item.Properties()) {
+        @Override public net.minecraft.network.chat.Component getName(ItemStack stack) {
+            var content = stack.getOrDefault(IC2Port.FLUID.get(), net.neoforged.neoforge.fluids.SimpleFluidContent.EMPTY);
+            return super.getName(stack).copy().append(" (").append(content.copy().getHoverName())
+                    .append(", " + content.getAmount() + " mB)");
+        }
+    });
     static final DeferredItem<Item> AIR_CELL = ITEMS.registerSimpleItem("air_cell");
     static final DeferredItem<Item> RESIN = ITEMS.registerSimpleItem("resin");
 
@@ -50,9 +59,15 @@ final class Materials {
         ITEMS.registerSimpleBlockItem(LOG);
         ITEMS.registerSimpleBlockItem(LEAVES);
         ITEMS.registerSimpleBlockItem(SAPLING);
-        for (String id : MaterialList.ITEMS) ITEMS.registerSimpleItem(id);
+        for (String id : MaterialList.ITEMS) {
+            if (id.endsWith("_block_cutting_blade")) ITEMS.register(id, () -> new CuttingBlade(id));
+            else ITEMS.registerSimpleItem(id);
+        }
+        ITEMS.register("filled_tin_can", TinCan::new);
+        ITEMS.registerSimpleItem("uranium_fuel_rod", new Item.Properties().stacksTo(1));
+        ITEMS.registerSimpleItem("mox_fuel_rod", new Item.Properties().stacksTo(1));
         for (String id : new String[]{"coffee_beans", "coffee_powder", "weed", "grin_powder",
-                "bobs_yer_uncle_ranks_berry", "filled_tin_can"})
+                "bobs_yer_uncle_ranks_berry"})
             ITEMS.registerSimpleItem(id);
         ITEMS.register("coke", () -> new Item(new Item.Properties()) {
             @Override public int getBurnTime(ItemStack stack, RecipeType<?> type) { return 3200; }
@@ -69,7 +84,7 @@ final class Materials {
     }
 
     static void populate(CreativeModeTab.Output out) {
-        ITEMS.getEntries().forEach(item -> out.accept(item.get()));
+        ITEMS.getEntries().forEach(item -> { if (item != FILLED_CELL) out.accept(item.get()); });
     }
 
     private static final class FormingTool extends Item {

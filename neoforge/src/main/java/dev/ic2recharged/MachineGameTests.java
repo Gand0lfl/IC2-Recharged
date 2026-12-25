@@ -278,15 +278,148 @@ public class MachineGameTests {
         test.assertTrue(handler.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE) == 0, "Reject water");
         blast.heat = 50003;
         blast.setItem(0, item("iron_dust"));
-        handler.fill(new FluidStack(CompressedAir.AIR.get(), 1), FluidAction.EXECUTE);
+        handler.fill(new FluidStack(IndustrialFluids.AIR.get(), 1), FluidAction.EXECUTE);
         run(2, blast);
         test.assertTrue(blast.progress == 1 && blast.getBlockState().getValue(MachineBlock.LIT), "Pause without air");
-        handler.fill(new FluidStack(CompressedAir.AIR.get(), 10), FluidAction.EXECUTE);
+        handler.fill(new FluidStack(IndustrialFluids.AIR.get(), 10), FluidAction.EXECUTE);
         run(2, blast);
         test.assertTrue(blast.progress == 2 && blast.tank.getFluidAmount() == 9, "Pause below threshold");
         blast.setItem(3, new ItemStack(Items.DIRT));
         run(1, blast);
         test.assertTrue(blast.progress == 0, "Reset on blocked output");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void bladeHardness(GameTestHelper test) {
+        var cutter = place(test, Machine.BLOCK_CUTTER, 3);
+        test.assertTrue(test.getLevel().getRecipeManager().getAllRecipesFor(cutter.machine.recipes(0)).size() == 17, "Cutter recipes");
+        cutter.energy = 3600;
+        cutter.setItem(0, new ItemStack(Items.IRON_BLOCK));
+        run(1, cutter);
+        test.assertTrue(cutter.weakBlade && cutter.energy == 3600, "Missing blade");
+        cutter.setItem(7, item("iron_block_cutting_blade"));
+        run(1, cutter);
+        test.assertTrue(cutter.weakBlade && cutter.progress == 0, "Soft blade");
+        cutter.setItem(7, item("steel_block_cutting_blade"));
+        run(449, cutter);
+        test.assertTrue(!cutter.weakBlade && cutter.progress == 449, "Steel cut timing");
+        run(1, cutter);
+        output(test, cutter, 2, "iron_plate", 9);
+        output(test, cutter, 7, "steel_block_cutting_blade", 1);
+        cutter.removeItemNoUpdate(2);
+        cutter.setItem(0, new ItemStack(Items.OBSIDIAN));
+        run(1, cutter);
+        test.assertTrue(cutter.weakBlade && cutter.energy == 1800, "Obsidian hardness");
+        cutter.setItem(7, item("diamond_block_cutting_blade"));
+        run(450, cutter);
+        output(test, cutter, 2, "obsidian_plate", 4);
+        cutter.removeItemNoUpdate(2);
+        cutter.energy = 1800;
+        cutter.setItem(0, item("rubber_wood"));
+        run(450, cutter);
+        test.assertTrue(cutter.getItem(2).is(Items.JUNGLE_PLANKS) && cutter.getItem(2).getCount() == 4, "Rubber wood");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void solidPackaging(GameTestHelper test) {
+        var solid = place(test, Machine.SOLID_CANNER, 3);
+        solid.energy = 800;
+        solid.setItem(0, new ItemStack(Items.CAKE));
+        solid.setItem(7, item("tin_can").copyWithCount(11));
+        run(1, solid);
+        test.assertTrue(solid.energy == 800, "Not enough cans");
+        solid.getItem(7).grow(1);
+        run(200, solid);
+        output(test, solid, 2, "filled_tin_can", 12);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.getFoodData().setFoodLevel(17);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, solid.removeItemNoUpdate(2));
+        player.getItemInHand(hand).use(test.getLevel(), player, hand);
+        test.assertTrue(player.getFoodData().getFoodLevel() == 20 && player.getItemInHand(hand).getCount() == 9
+                && player.getInventory().countItem(item("tin_can").getItem()) == 3, "Food and empty cans");
+        solid.setItem(0, new ItemStack(Items.ROTTEN_FLESH, 2));
+        solid.setItem(7, item("tin_can"));
+        run(200, solid);
+        output(test, solid, 2, "filled_tin_can", 1);
+        test.assertTrue(solid.getItem(0).isEmpty() && solid.energy == 0, "Double input");
+        var canner = place(test, Machine.CANNER, 5);
+        canner.setItem(0, item("nuclear_mox"));
+        canner.setItem(7, item("fuel_rod"));
+        canner.energy = 800;
+        run(200, canner);
+        output(test, canner, 2, "mox_fuel_rod", 1);
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void cannerModes(GameTestHelper test) {
+        var be = place(test, Machine.CANNER, 3);
+        var world = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(be.getBlockPos().getCenter());
+        var menu = (MachineMenu) be.createMenu(1, player.getInventory());
+        var port = world.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), Direction.DOWN);
+        var execute = FluidAction.EXECUTE;
+        test.assertTrue(menu.clickMenuButton(player, 1) && menu.mode() == 1, "Drain mode");
+        be.energy = 1600;
+        be.setItem(7, new ItemStack(Items.WATER_BUCKET));
+        run(199, be);
+        test.assertTrue(!menu.clickMenuButton(player, 5) && be.progress == 199, "Swap locked");
+        run(1, be);
+        test.assertTrue(be.getItem(2).is(Items.BUCKET) && port.getFluidInTank(1).getAmount() == 1000, "Bucket drain");
+        test.assertTrue(menu.clickMenuButton(player, 5) && port.drain(1000, execute).isEmpty(), "Input protected");
+        be.removeItemNoUpdate(2);
+        menu.clickMenuButton(player, 3);
+        be.setItem(0, item("lapis_dust").copyWithCount(7));
+        run(1, be);
+        test.assertTrue(be.energy == 800, "Insufficient lapis");
+        be.getItem(0).grow(1);
+        run(200, be);
+        var coolant = IndustrialFluids.Liquid.COOLANT.source.get();
+        test.assertTrue(port.getFluidInTank(1).is(coolant) && port.getFluidInTank(0).isEmpty(), "Coolant recipe");
+        var saved = be.saveWithoutMetadata(world.registryAccess());
+        port.drain(1000, execute);
+        be.loadWithComponents(saved, world.registryAccess());
+        test.assertTrue(menu.mode() == 3 && menu.data.get(18) == 1000, "Tank and mode reload");
+        menu.clickMenuButton(player, 5);
+        menu.clickMenuButton(player, 2);
+        be.setItem(7, item("fluid_cell"));
+        be.energy = 1600;
+        run(200, be);
+        output(test, be, 2, "filled_cell", 1);
+        be.setItem(7, be.removeItemNoUpdate(2));
+        menu.clickMenuButton(player, 1);
+        run(200, be);
+        output(test, be, 2, "fluid_cell", 1);
+        test.assertTrue(port.drain(1000, execute).is(coolant) && be.energy == 0, "Coolant round trip");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void enrichDirectly(GameTestHelper test) {
+        var be = place(test, Machine.CANNER, 3);
+        be.mode = 3;
+        be.energy = 1600;
+        be.canner.fill(new FluidStack(IndustrialFluids.Liquid.DISTILLED_WATER.source.get(), 1000), FluidAction.EXECUTE);
+        be.canner.output.fill(new FluidStack(Fluids.LAVA, 8000), FluidAction.EXECUTE);
+        be.setItem(0, item("lapis_dust"));
+        run(1, be);
+        test.assertTrue(be.energy == 1600 && be.canner.input.getFluidAmount() == 1000, "Blocked enrichment");
+        be.setItem(7, item("fluid_cell"));
+        run(200, be);
+        var product = be.removeItemNoUpdate(2).get(IC2Port.FLUID.get());
+        test.assertTrue(product != null && product.is(IndustrialFluids.Liquid.COOLANT.source.get())
+                && be.canner.output.getFluidAmount() == 8000, "Direct filling");
+        be.canner.drain(8000, FluidAction.EXECUTE);
+        be.canner.fill(new FluidStack(Fluids.WATER, 6000), FluidAction.EXECUTE);
+        be.setItem(0, new ItemStack(Items.STICK));
+        run(200, be);
+        var hot = be.canner.drain(8000, FluidAction.EXECUTE);
+        test.assertTrue(hot.is(IndustrialFluids.Liquid.HOT_WATER.source.get()) && hot.getAmount() == 1000
+                && be.canner.input.isEmpty(), "Hot water ratio");
         test.succeed();
     }
 

@@ -50,7 +50,7 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide && (machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (level.isClientSide && (machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);

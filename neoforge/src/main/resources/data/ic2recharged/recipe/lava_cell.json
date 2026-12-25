@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:fluid_cell"
+    },
+    {
+      "item": "minecraft:lava_bucket"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:filled_cell",
+    "components": {
+      "ic2recharged:fluid": {
+        "id": "minecraft:lava",
+        "amount": 1000
+      }
+    }
+  }
+}

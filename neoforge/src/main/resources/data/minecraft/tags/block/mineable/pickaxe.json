@@ -39,6 +39,9 @@
     "ic2recharged:centrifuge",
     "ic2recharged:induction_furnace",
     "ic2recharged:blast_furnace",
-    "ic2recharged:electric_heat_generator"
+    "ic2recharged:electric_heat_generator",
+    "ic2recharged:block_cutter",
+    "ic2recharged:solid_canner",
+    "ic2recharged:canner"
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "item": "minecraft:gold_block"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:gold_plate",
+    "count": 9
+  },
+  "hardness": 2
+}

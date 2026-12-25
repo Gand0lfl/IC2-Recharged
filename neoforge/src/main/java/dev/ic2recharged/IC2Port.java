@@ -1,6 +1,7 @@
 package dev.ic2recharged;
 
 import java.util.List;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,9 @@ public final class IC2Port {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> EU =
             COMPONENTS.registerComponentType("eu", b -> b.persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<SimpleFluidContent>> FLUID =
+            COMPONENTS.registerComponentType("fluid", b -> b.persistent(SimpleFluidContent.CODEC)
+                    .networkSynchronized(SimpleFluidContent.STREAM_CODEC));
     static final List<DeferredItem<BatteryItem>> BATTERIES = List.of(
             battery("re_battery", BatterySpec.RE),
             battery("advanced_re_battery", BatterySpec.ADVANCED),
@@ -32,7 +36,7 @@ public final class IC2Port {
 
     public IC2Port(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, EnergyNetSettings.SPEC);
-        CompressedAir.register(bus);
+        IndustrialFluids.register(bus);
         Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);

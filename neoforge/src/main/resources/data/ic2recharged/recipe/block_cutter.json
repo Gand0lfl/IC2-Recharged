@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "B",
+    "M"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "B": {
+      "item": "ic2recharged:machine"
+    },
+    "M": {
+      "item": "ic2recharged:electric_motor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:block_cutter"
+  }
+}

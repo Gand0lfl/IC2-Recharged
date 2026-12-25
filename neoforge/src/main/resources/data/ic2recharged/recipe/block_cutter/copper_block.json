@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "tag": "c:storage_blocks/copper"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:copper_plate",
+    "count": 9
+  },
+  "hardness": 2
+}

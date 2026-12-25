@@ -22,6 +22,7 @@ enum Machine {
     MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2), METAL_FORMER(200, 10),
     ORE_WASHING_PLANT(500, 16), CENTRIFUGE(500, 48),
     INDUCTION_FURNACE(4000, 15), BLAST_FURNACE(6000, 0), ELECTRIC_HEAT_GENERATOR(1, 100),
+    BLOCK_CUTTER(450, 4), SOLID_CANNER(200, 2), CANNER(200, 4),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -53,6 +54,8 @@ enum Machine {
     }
 
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
+    boolean canning() { return this == CANNER || this == SOLID_CANNER; }
+    boolean auxiliaryInput() { return canning() || this == BLOCK_CUTTER; }
     boolean heatPort() { return this == BLAST_FURNACE || this == ELECTRIC_HEAT_GENERATOR; }
     boolean specialFurnace() { return this == BLAST_FURNACE || this == INDUCTION_FURNACE; }
     int slots() {
@@ -60,15 +63,17 @@ enum Machine {
             case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
             case CENTRIFUGE -> 9;
             case BLAST_FURNACE -> 7;
+            case BLOCK_CUTTER, CANNER, SOLID_CANNER -> 8;
             default -> electric() ? 7 : 3;
         };
     }
     boolean storage() { return gridDevice() && !transformer; }
-    int modes() { return this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
+    int modes() { return this == CANNER ? 4 : this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
     String modeKey(int mode) {
+        if (this == CANNER) return "gui.ic2recharged.canner." + mode;
         return "gui.ic2recharged." + (this == METAL_FORMER ? "forming" : pad ? "pad" : "storage") + "." + mode;
     }
-    int screenHeight() { return pad ? 161 : storage() ? 196 : 166; }
+    int screenHeight() { return this == CANNER ? 184 : pad ? 161 : storage() ? 196 : 166; }
 
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
@@ -119,7 +124,7 @@ enum Machine {
                     SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
                 }
                 machine.type = FORMING.getFirst();
-            } else if (machine == BLAST_FURNACE || machine.electric() && machine != ELECTRIC_FURNACE
+            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.canning() && machine != ELECTRIC_FURNACE
                     && machine != INDUCTION_FURNACE && machine != ELECTRIC_HEAT_GENERATOR) {
                 machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
                 machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
@@ -154,7 +159,7 @@ enum Machine {
     }
 
     private static void handlers(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.tank);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.canner == null ? be.tank : be.canner);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
                 (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
                     @Override public int getSlotLimit(int slot) {

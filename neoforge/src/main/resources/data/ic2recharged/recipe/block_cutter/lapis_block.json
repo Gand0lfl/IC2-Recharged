@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "item": "minecraft:lapis_block"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:lapis_plate",
+    "count": 9
+  },
+  "hardness": 5
+}

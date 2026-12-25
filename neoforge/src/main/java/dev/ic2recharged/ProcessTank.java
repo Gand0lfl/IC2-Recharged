@@ -10,7 +10,7 @@ final class ProcessTank extends FluidTank {
     private final MachineEntity owner;
 
     ProcessTank(MachineEntity owner) {
-        super(8000, stack -> stack.is(owner.machine == Machine.BLAST_FURNACE ? CompressedAir.AIR.get() : Fluids.WATER));
+        super(8000, stack -> stack.is(owner.machine == Machine.BLAST_FURNACE ? IndustrialFluids.AIR.get() : Fluids.WATER));
         this.owner = owner;
     }
 
@@ -20,11 +20,11 @@ final class ProcessTank extends FluidTank {
 
     void consume(int amount) { super.drain(amount, FluidAction.EXECUTE); }
     void restore(int amount) {
-        setFluid(new FluidStack(owner.machine == Machine.BLAST_FURNACE ? CompressedAir.AIR.get() : Fluids.WATER, Math.clamp(amount, 0, getCapacity())));
+        setFluid(new FluidStack(owner.machine == Machine.BLAST_FURNACE ? IndustrialFluids.AIR.get() : Fluids.WATER, Math.clamp(amount, 0, getCapacity())));
     }
 
     static boolean accepts(ItemStack stack, boolean air) {
-        return FluidUtil.getFluidContained(stack).filter(f -> f.is(air ? CompressedAir.AIR.get() : Fluids.WATER)).isPresent();
+        return FluidUtil.getFluidContained(stack).filter(f -> f.is(air ? IndustrialFluids.AIR.get() : Fluids.WATER)).isPresent();
     }
 
     void emptyContainer() {

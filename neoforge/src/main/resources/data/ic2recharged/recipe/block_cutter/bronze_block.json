@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "tag": "c:storage_blocks/bronze"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:bronze_plate",
+    "count": 9
+  },
+  "hardness": 2
+}

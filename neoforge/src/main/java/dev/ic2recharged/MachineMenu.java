@@ -33,7 +33,19 @@ final class MachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         int x = kind == Machine.METAL_FORMER ? 17 : kind == Machine.GENERATOR ? 57 : 56;
-        if (kind == Machine.INDUCTION_FURNACE) {
+        if (kind == Machine.BLOCK_CUTTER) {
+            machineSlot(0, 27, 17);
+            machineSlot(1, 27, 53);
+            machineSlot(2, 116, 39);
+        } else if (kind == Machine.SOLID_CANNER) {
+            machineSlot(0, 37, 36);
+            machineSlot(1, 8, 62);
+            machineSlot(2, 116, 36);
+        } else if (kind == Machine.CANNER) {
+            machineSlot(0, 80, 44);
+            machineSlot(1, 8, 80);
+            machineSlot(2, 119, 17);
+        } else if (kind == Machine.INDUCTION_FURNACE) {
             machineSlot(0, 43, 17);
             machineSlot(1, 51, 53);
             machineSlot(2, 113, 35);
@@ -66,8 +78,11 @@ final class MachineMenu extends AbstractContainerMenu {
             if (!kind.twoSlots()) machineSlot(2, 116, 35);
         }
         if (kind.electric() && !kind.specialFurnace() && !kind.heatPort()) {
-            for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, 8 + 18 * i);
+            for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, (kind == Machine.CANNER ? 26 : 8) + 18 * i);
         }
+        if (kind == Machine.BLOCK_CUTTER) machineSlot(7, 70, 34);
+        if (kind == Machine.CANNER) machineSlot(7, 41, 17);
+        if (kind == Machine.SOLID_CANNER) machineSlot(7, 67, 36);
         if (kind == Machine.ORE_WASHING_PLANT) {
             machineSlot(7, 104, 62);
             machineSlot(8, 122, 62);
@@ -101,6 +116,8 @@ final class MachineMenu extends AbstractContainerMenu {
                 return machine == Machine.ELECTRIC_HEAT_GENERATOR && index != 1 ? 1 : super.getMaxStackSize();
             }
             @Override public boolean mayPlace(ItemStack stack) {
+                if (machine.canning() && (index == 0 || index == 7))
+                    return Canning.accepts(mode(), index, stack, machineSlots.getItem(index == 0 ? 7 : 0));
                 return MachineEntity.accepts(owner.level(), machine, index, stack, Math.max(1, data.get(8)), mode());
             }
         });
@@ -114,7 +131,15 @@ final class MachineMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) { return machineSlots.stillValid(player); }
 
     @Override public boolean clickMenuButton(Player player, int action) {
-        if (action != 0 || !stillValid(player)) return false;
+        if (!stillValid(player)) return false;
+        if (machine == Machine.CANNER && machineSlots instanceof MachineEntity be) {
+            if (action == 5) return be.canner.swap();
+            if (action < 0 || action >= 4) return false;
+            be.mode = action;
+            be.setChanged();
+            return true;
+        }
+        if (action != 0) return false;
         if (machine.modes() > 1 && machineSlots instanceof MachineEntity be) {
             be.cycleMode(player);
             return true;
@@ -132,7 +157,7 @@ final class MachineMenu extends AbstractContainerMenu {
         var copy = stack.copy();
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (machine.specialFurnace() || machine.heatPort() || stack.is(Machine.INVERTER.get())) {
+        } else if (machine.auxiliaryInput() || machine.specialFurnace() || machine.heatPort() || stack.is(Machine.INVERTER.get())) {
             for (int i = 0; i < playerStart && !stack.isEmpty(); i++)
                 if (slots.get(i).mayPlace(stack)) moveItemStackTo(stack, i, i + 1, false);
             if (stack.getCount() == copy.getCount()) return ItemStack.EMPTY;
