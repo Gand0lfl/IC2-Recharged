@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IBI",
+    "IGI"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:machine"
+    },
+    "G": {
+      "item": "ic2recharged:heat_conductor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:blast_furnace",
+    "count": 1
+  }
+}

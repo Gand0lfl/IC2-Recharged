@@ -263,5 +263,14 @@
   "gui.ic2recharged.forming.2": "Резка",
   "block.ic2recharged.ore_washing_plant": "Рудопромывочная машина",
   "block.ic2recharged.centrifuge": "Тепловая центрифуга",
-  "item.ic2recharged.mining_laser": "Шахтёрский лазер"
+  "item.ic2recharged.mining_laser": "Шахтёрский лазер",
+  "block.ic2recharged.induction_furnace": "Индукционная печь",
+  "block.ic2recharged.blast_furnace": "Доменная печь",
+  "block.ic2recharged.electric_heat_generator": "Электрический теплогенератор",
+  "item.ic2recharged.redstone_inverter_upgrade": "Улучшение \"Инвертор сигнала красного камня\"",
+  "gui.ic2recharged.heat": "Нагрев:",
+  "gui.ic2recharged.hUmax": "%1$s hU / %2$s hU макс.",
+  "gui.ic2recharged.coils": "Добавьте катушки для увеличения нагрева",
+  "gui.ic2recharged.tooltipheat": "текущая теплопередача / максимальная теплопередача",
+  "fluid_type.ic2recharged.compressed_air": "Сжатый воздух"
 }

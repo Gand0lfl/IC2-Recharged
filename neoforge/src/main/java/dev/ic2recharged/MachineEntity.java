@@ -22,11 +22,21 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     private static final int[] TOP = {INPUT, POWER, OUTPUT}, SIDE = {POWER, INPUT, OUTPUT},
             BOTTOM = {OUTPUT, INPUT, POWER}, CHARGE = {INPUT, POWER}, FUEL = {POWER, INPUT},
             PROCESS = {INPUT, OUTPUT}, RESULT = {OUTPUT, INPUT};
+    private static final int[] COILS = {0, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    private static final int[] INDUCTION = {0, 3, 2, 4}, BLAST = {0, 1, 2, 3, 4};
     private static final int[] NO_SLOTS = {};
     private static final int[] WASH = {INPUT, 9, OUTPUT, 7, 8, 10}, SPIN = {INPUT, OUTPUT, 7, 8};
     final Machine machine;
-    final WasherTank tank;
-    int heat, workHeat = 5000;
+    final ProcessTank tank;
+    int heat, workHeat = 5000, transmitted, duration = 300;
+    boolean heating;
+
+    boolean redstoneInput() {
+        int signal = level.getBestNeighborSignal(worldPosition);
+        for (int i = machine.specialFurnace() ? 5 : 3; i < 7; i++)
+            if (getItem(i).is(Machine.INVERTER.get())) signal = 15 - signal;
+        return signal > 0;
+    }
     private NonNullList<ItemStack> items;
     double energy;
     private double experience;
@@ -39,7 +49,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     private int speed, storage, transformers;
 
     void refreshRates() {
-        if (!machine.electric()) return;
+        if (!machine.electric() || machine.specialFurnace() || machine.heatPort()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
         for (int i = 3; i < 7; i++) {
             var stack = items.get(i);
@@ -60,11 +70,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super(Machine.ENTITY.get(), pos, state);
         machine = ((MachineBlock) state.getBlock()).machine;
         rates = MachineRates.calculate(machine, 0, 0, 0);
-        tank = machine == Machine.ORE_WASHING_PLANT ? new WasherTank(this) : null;
+        tank = machine == Machine.ORE_WASHING_PLANT || machine == Machine.BLAST_FURNACE ? new ProcessTank(this) : null;
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
     }
 
-    static final int DATA_COUNT = 12;
+    static final int DATA_COUNT = 15;
     private final ContainerData data = new ContainerData() {
         public int get(int i) {
             return switch (i) {
@@ -72,7 +82,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 case 1 -> (int) energy;
                 case 2 -> progress;
                 case 3 -> totalFuel == 0 ? 0 : (int) Math.ceil(100.0 * fuel / totalFuel);
-                case 4 -> rates.ticks();
+                case 4 -> machine == Machine.BLAST_FURNACE ? duration : rates.ticks();
                 case 5 -> rates.capacity();
                 case 6 -> rates.capacity() >>> 16;
                 case 7 -> (int) energy >>> 16;
@@ -80,6 +90,9 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 case 9 -> mode;
                 case 10 -> tank == null ? heat : tank.getFluidAmount();
                 case 11 -> tank == null ? workHeat : tank.getCapacity();
+                case 12 -> heat;
+                case 13 -> transmitted;
+                case 14 -> machine == Machine.ELECTRIC_HEAT_GENERATOR ? ThermalMachines.bandwidth(MachineEntity.this) : 0;
                 default -> 0;
             };
         }
@@ -99,8 +112,9 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
-        if (tank != null) tag.putInt("Water", tank.getFluidAmount());
-        if (machine == Machine.CENTRIFUGE) tag.putShort("heat", (short) heat);
+        if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
+        if (machine.heatPort()) tag.putInt(machine == Machine.BLAST_FURNACE ? "heat" : "HeatBuffer", heat);
+        if (machine == Machine.CENTRIFUGE || machine == Machine.INDUCTION_FURNACE) tag.putShort("heat", (short) heat);
         if (machine.modes() > 1) tag.putInt(machine.storage() ? "redstoneMode" : "mode", mode);
         tag.putDouble("Experience", experience);
         tag.putInt("Progress", progress);
@@ -114,8 +128,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, provider);
         refreshRates();
-        if (tank != null) tank.restore(tag.getInt("Water"));
-        heat = tag.getShort("heat");
+        if (tank != null) tank.restore(tag.getInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water"));
+        heat = tag.getInt(machine == Machine.ELECTRIC_HEAT_GENERATOR ? "HeatBuffer" : "heat");
         energy = Math.max(0, tag.getDouble("EU"));
         mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
         experience = tag.getDouble("Experience");
@@ -123,6 +137,13 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         fuel = tag.getInt("Fuel");
         totalFuel = tag.getInt("TotalFuel");
 
+    }
+
+    boolean inductionSound;
+    @Override public boolean triggerEvent(int event, int value) {
+        if (machine != Machine.INDUCTION_FURNACE) return super.triggerEvent(event, value);
+        if (level.isClientSide) inductionSound = event == 0;
+        return true;
     }
 
     void collectExperience(ServerPlayer player) {
@@ -135,7 +156,15 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
-        if (slot >= 7) return slot == 9 && machine == Machine.ORE_WASHING_PLANT && WasherTank.accepts(stack);
+        if (machine == Machine.ELECTRIC_HEAT_GENERATOR && slot != POWER) return stack.is(Materials.COIL.get());
+        if (machine.specialFurnace()) {
+            if (slot >= 5) return stack.is(Machine.INVERTER.get());
+            if (machine == Machine.BLAST_FURNACE && slot == POWER) return ProcessTank.accepts(stack, true);
+            if (machine == Machine.INDUCTION_FURNACE && slot == 3) slot = INPUT;
+            else if (slot >= 2) return false;
+        }
+        if (slot >= 7) return slot == 9 && machine == Machine.ORE_WASHING_PLANT && ProcessTank.accepts(stack, false);
+        if (slot >= 3 && stack.is(Machine.INVERTER.get())) return machine == Machine.CENTRIFUGE;
         if (slot >= 3) return machine.electric() && MachineRates.upgrade(stack);
         if (slot == OUTPUT) return false;
         if (slot == POWER && machine.electric() && MachineRates.disposableEnergy(stack) > 0) return true;
@@ -163,6 +192,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier(), mode); }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
+        if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return COILS;
+        if (machine.specialFurnace()) return machine == Machine.BLAST_FURNACE ? BLAST : INDUCTION;
         if (machine.multiOutput()) return tank == null ? SPIN : WASH;
         if (machine.electric()) return side == Direction.DOWN ? RESULT : PROCESS;
         if (machine == Machine.GENERATOR) return side == Direction.UP ? CHARGE : FUEL;
@@ -176,6 +207,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     private boolean accessible(int slot) {
+        if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return slot >= 0 && slot < 11 && slot != POWER;
+        if (machine.specialFurnace()) return slot >= 0 && slot < 5 && (slot != POWER || machine == Machine.BLAST_FURNACE);
         if (slot >= 7) return slot < items.size();
         return slot >= 0 && slot < 3 && !(machine.electric() && slot == POWER)
                 && !(machine.twoSlots() && slot == OUTPUT) && !machine.transformer;
@@ -184,18 +217,18 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
         int first = preferred(side);
         return accessible(slot) && canPlaceItem(slot, stack)
-                && (first == slot || first < 0 || !canPlaceItem(first, stack));
+                && (machine.heatPort() || machine.specialFurnace() || first == slot || first < 0 || !canPlaceItem(first, stack));
     }
 
     private boolean canOutput(int slot) {
-        if (!accessible(slot) || getItem(slot).isEmpty()) return false;
+        if (machine == Machine.ELECTRIC_HEAT_GENERATOR || !accessible(slot) || getItem(slot).isEmpty()) return false;
         return slot == OUTPUT || (slot == INPUT && machine.twoSlots())
                 || !canPlaceItem(slot, getItem(slot));
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
         int first = preferred(side);
-        return canOutput(slot) && (slot >= 7 || first == slot || !canOutput(first));
+        return canOutput(slot) && (machine.specialFurnace() || slot >= 7 || first == slot || !canOutput(first));
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, MachineEntity be) {
@@ -355,6 +388,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 cell.shrink(1);
             }
         }
+        if (machine.specialFurnace() || machine.heatPort()) return ThermalMachines.tick(this);
         if (machine.multiOutput()) return OreProcessing.tick(this);
         var input = new SingleRecipeInput(getItem(INPUT));
         RecipeHolder<? extends Recipe<SingleRecipeInput>> holder = null;

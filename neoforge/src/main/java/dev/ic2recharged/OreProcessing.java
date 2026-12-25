@@ -4,9 +4,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 final class OreProcessing {
+    private static final int[] BLAST_OUTPUTS = {2, 3};
     private static final int[] OUTPUTS = {MachineEntity.OUTPUT, 7, 8};
 
-    private record Batch(MachineRecipe recipe, ItemStack[] outputs) {}
+    record Batch(MachineRecipe recipe, ItemStack[] outputs) {}
 
     // InvSlotOutput tries matching stacks first, then free slots, in recipe order.
     private static boolean add(ItemStack[] slots, ItemStack product) {
@@ -27,15 +28,16 @@ final class OreProcessing {
         return false;
     }
 
-    private static Batch prepare(MachineEntity be) {
+    static Batch prepare(MachineEntity be) {
         if (be.getItem(0).isEmpty()) return null;
         var level = be.getLevel();
         var input = new SingleRecipeInput(be.getItem(0));
         var match = level.getRecipeManager().getRecipeFor(be.machine.recipes(0), input, level);
         if (match.isEmpty()) return null;
         var recipe = match.get().value();
-        var outputs = new ItemStack[OUTPUTS.length];
-        for (int i = 0; i < OUTPUTS.length; i++) outputs[i] = be.getItem(OUTPUTS[i]).copy();
+        int[] slots = be.machine == Machine.BLAST_FURNACE ? BLAST_OUTPUTS : OUTPUTS;
+        var outputs = new ItemStack[slots.length];
+        for (int i = 0; i < slots.length; i++) outputs[i] = be.getItem(slots[i]).copy();
         if (!add(outputs, recipe.getResultItem(level.registryAccess()))) return null;
         for (var extra : recipe.byproducts) if (!add(outputs, extra)) return null;
         return new Batch(recipe, outputs);
@@ -71,7 +73,7 @@ final class OreProcessing {
     private static void updateHeat(MachineEntity be, Batch batch) {
         int requested = Short.MIN_VALUE;
         if (be.energy >= 1) {
-            boolean powered = be.getLevel().hasNeighborSignal(be.getBlockPos());
+            boolean powered = be.redstoneInput();
             if (batch != null && !powered) {
                 requested = be.workHeat = Math.min(5000, batch.recipe.requirement);
                 be.heat = Math.min(be.heat, requested);

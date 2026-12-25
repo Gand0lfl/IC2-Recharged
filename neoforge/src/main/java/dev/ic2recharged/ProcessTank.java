@@ -6,11 +6,11 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-final class WasherTank extends FluidTank {
+final class ProcessTank extends FluidTank {
     private final MachineEntity owner;
 
-    WasherTank(MachineEntity owner) {
-        super(8000, stack -> stack.is(Fluids.WATER));
+    ProcessTank(MachineEntity owner) {
+        super(8000, stack -> stack.is(owner.machine == Machine.BLAST_FURNACE ? CompressedAir.AIR.get() : Fluids.WATER));
         this.owner = owner;
     }
 
@@ -20,26 +20,28 @@ final class WasherTank extends FluidTank {
 
     void consume(int amount) { super.drain(amount, FluidAction.EXECUTE); }
     void restore(int amount) {
-        setFluid(new FluidStack(Fluids.WATER, Math.clamp(amount, 0, getCapacity())));
+        setFluid(new FluidStack(owner.machine == Machine.BLAST_FURNACE ? CompressedAir.AIR.get() : Fluids.WATER, Math.clamp(amount, 0, getCapacity())));
     }
 
-    static boolean accepts(ItemStack stack) {
-        return FluidUtil.getFluidContained(stack).filter(f -> f.is(Fluids.WATER)).isPresent();
+    static boolean accepts(ItemStack stack, boolean air) {
+        return FluidUtil.getFluidContained(stack).filter(f -> f.is(air ? CompressedAir.AIR.get() : Fluids.WATER)).isPresent();
     }
 
     void emptyContainer() {
-        var input = owner.getItem(9);
+        boolean air = owner.machine == Machine.BLAST_FURNACE;
+        var input = owner.getItem(air ? 1 : 9);
+        int target = air ? 4 : 10;
         if (input.isEmpty() || getSpace() == 0) return;
         var preview = FluidUtil.tryEmptyContainer(input, this, getSpace(), null, false);
         if (!preview.isSuccess()) return;
         var remaining = preview.getResult();
-        var output = owner.getItem(10);
+        var output = owner.getItem(target);
         if (!remaining.isEmpty() && !output.isEmpty() && (!ItemStack.isSameItemSameComponents(remaining, output)
                 || output.getCount() + remaining.getCount() > output.getMaxStackSize())) return;
         var transfer = FluidUtil.tryEmptyContainer(input, this, getSpace(), null, true);
         if (!transfer.isSuccess()) return;
         input.shrink(1);
-        if (output.isEmpty()) owner.setItem(10, transfer.getResult());
+        if (output.isEmpty()) owner.setItem(target, transfer.getResult());
         else output.grow(transfer.getResult().getCount());
     }
 }

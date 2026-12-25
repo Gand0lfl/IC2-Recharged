@@ -131,7 +131,6 @@ final class MaterialList {
         "advanced_circuit",
         "alloy",
         "iridium",
-        "coil",
         "electric_motor",
         "heat_conductor",
         "copper_boiler",

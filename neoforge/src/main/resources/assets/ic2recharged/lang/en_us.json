@@ -263,5 +263,14 @@
   "gui.ic2recharged.forming.2": "Cutting",
   "block.ic2recharged.ore_washing_plant": "Ore Washing Plant",
   "block.ic2recharged.centrifuge": "Thermal Centrifuge",
-  "item.ic2recharged.mining_laser": "Mining Laser"
+  "item.ic2recharged.mining_laser": "Mining Laser",
+  "block.ic2recharged.induction_furnace": "Induction Furnace",
+  "block.ic2recharged.blast_furnace": "Blast Furnace",
+  "block.ic2recharged.electric_heat_generator": "Electric Heater",
+  "item.ic2recharged.redstone_inverter_upgrade": "Redstone Signal Inverter Upgrade",
+  "gui.ic2recharged.heat": "heat:",
+  "gui.ic2recharged.hUmax": "%1$s hU / %2$s hU Max",
+  "gui.ic2recharged.coils": "Add coils to increase heat output",
+  "gui.ic2recharged.tooltipheat": "currently transmitted heat /  max transferable heat",
+  "fluid_type.ic2recharged.compressed_air": "Compressed Air"
 }

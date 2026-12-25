@@ -26,6 +26,9 @@ final class Materials {
     static final DeferredBlock<LeavesBlock> LEAVES = BLOCKS.register("rubber_leaves",
             () -> new LeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)));
     static final DeferredBlock<RubberTree.Sapling> SAPLING = BLOCKS.register("rubber_sapling", RubberTree.Sapling::new);
+    static final DeferredItem<Item> COIL = ITEMS.registerSimpleItem("coil");
+    static final DeferredItem<Item> CELL = ITEMS.registerSimpleItem("fluid_cell");
+    static final DeferredItem<Item> AIR_CELL = ITEMS.registerSimpleItem("air_cell");
     static final DeferredItem<Item> RESIN = ITEMS.registerSimpleItem("resin");
 
     static void block(String name, float hardness, float resistance, boolean metal) {
@@ -49,7 +52,7 @@ final class Materials {
         ITEMS.registerSimpleBlockItem(SAPLING);
         for (String id : MaterialList.ITEMS) ITEMS.registerSimpleItem(id);
         for (String id : new String[]{"coffee_beans", "coffee_powder", "weed", "grin_powder",
-                "bobs_yer_uncle_ranks_berry", "fluid_cell", "air_cell", "filled_tin_can"})
+                "bobs_yer_uncle_ranks_berry", "filled_tin_can"})
             ITEMS.registerSimpleItem(id);
         ITEMS.register("coke", () -> new Item(new Item.Properties()) {
             @Override public int getBurnTime(ItemStack stack, RecipeType<?> type) { return 3200; }

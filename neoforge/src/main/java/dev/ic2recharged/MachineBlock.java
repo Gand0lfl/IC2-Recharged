@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 
-final class MachineBlock extends AbstractFurnaceBlock {
+class MachineBlock extends AbstractFurnaceBlock {
     private static final VoxelShape PAD = Block.box(0, 0, 0, 16, 15, 16);
     final Machine machine;
 
@@ -34,6 +34,8 @@ final class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (machine == Machine.INDUCTION_FURNACE && level.getBlockEntity(pos) instanceof MachineEntity furnace)
+            return furnace.heat * 15 / 10000;
         if (machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be)
             return Math.min(15, (int) (15 * be.energy / machine.capacity));
         return super.getAnalogOutputSignal(state, level, pos);
@@ -48,7 +50,7 @@ final class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide && (machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (level.isClientSide && (machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);

@@ -1,0 +1,16 @@
+{
+  "type": "ic2recharged:blast_furnace",
+  "ingredient": {
+    "item": "ic2recharged:crushed_iron"
+  },
+  "result": {
+    "id": "ic2recharged:steel_ingot"
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:slag"
+    }
+  ],
+  "air_per_tick": 1,
+  "duration": 6000
+}

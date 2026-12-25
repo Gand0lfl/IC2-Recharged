@@ -21,6 +21,7 @@ enum Machine {
     IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
     MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2), METAL_FORMER(200, 10),
     ORE_WASHING_PLANT(500, 16), CENTRIFUGE(500, 48),
+    INDUCTION_FURNACE(4000, 15), BLAST_FURNACE(6000, 0), ELECTRIC_HEAT_GENERATOR(1, 100),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -52,7 +53,16 @@ enum Machine {
     }
 
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
-    int slots() { return this == ORE_WASHING_PLANT ? 11 : this == CENTRIFUGE ? 9 : electric() ? 7 : 3; }
+    boolean heatPort() { return this == BLAST_FURNACE || this == ELECTRIC_HEAT_GENERATOR; }
+    boolean specialFurnace() { return this == BLAST_FURNACE || this == INDUCTION_FURNACE; }
+    int slots() {
+        return switch (this) {
+            case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
+            case CENTRIFUGE -> 9;
+            case BLAST_FURNACE -> 7;
+            default -> electric() ? 7 : 3;
+        };
+    }
     boolean storage() { return gridDevice() && !transformer; }
     int modes() { return this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
     String modeKey(int mode) {
@@ -63,7 +73,7 @@ enum Machine {
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
     boolean ports(BlockState state, Direction side) {
-        return this != IRON_FURNACE && !(pad && side == Direction.UP);
+        return this != IRON_FURNACE && this != BLAST_FURNACE && !(pad && side == Direction.UP);
     }
 
     static int voltage(int tier) { return 8 << (2 * Math.clamp(tier, 0, 13)); }
@@ -79,6 +89,7 @@ enum Machine {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
+    static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
     static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
     static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
     static final DeferredItem<Item> STORAGE = ITEMS.registerSimpleItem("energy_storage_upgrade");
@@ -98,7 +109,7 @@ enum Machine {
         for (var machine : values()) {
             machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() ? new HeatPortBlock(machine) : new MachineBlock(machine));
             ITEMS.registerSimpleBlockItem(machine.block);
             if (machine == METAL_FORMER) {
                 for (String operation : new String[]{"extruding", "rolling", "cutting"}) {
@@ -108,7 +119,8 @@ enum Machine {
                     SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
                 }
                 machine.type = FORMING.getFirst();
-            } else if (machine.electric() && machine != ELECTRIC_FURNACE) {
+            } else if (machine == BLAST_FURNACE || machine.electric() && machine != ELECTRIC_FURNACE
+                    && machine != INDUCTION_FURNACE && machine != ELECTRIC_HEAT_GENERATOR) {
                 machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
                 machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
             }
@@ -122,6 +134,7 @@ enum Machine {
                         out.accept(entry.get());
                         out.accept(entry.get().full());
                     }
+                    out.accept(INVERTER.get());
                     out.accept(LASER.get());
                     out.accept(SINGLE.get());
                     out.accept(SPEED.get());
@@ -143,6 +156,10 @@ enum Machine {
     private static void handlers(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.tank);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
-                (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side));
+                (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
+                    @Override public int getSlotLimit(int slot) {
+                        return be.machine == ELECTRIC_HEAT_GENERATOR ? 1 : super.getSlotLimit(slot);
+                    }
+                });
     }
 }

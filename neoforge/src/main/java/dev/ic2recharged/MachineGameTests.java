@@ -163,6 +163,134 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void inductionChannels(GameTestHelper test) {
+        var be = place(test, Machine.INDUCTION_FURNACE, 3);
+        test.assertTrue(be.inputVoltage() == 128 && be.rates.capacity() == 10000, "Induction tier");
+        be.energy = 10000;
+        be.setItem(0, new ItemStack(Items.RAW_IRON));
+        be.setItem(3, new ItemStack(Items.RAW_GOLD));
+        run(29, be);
+        test.assertTrue(be.heat == 29 && be.progress == 0 && be.energy == 9536, "Cold start");
+        run(1, be);
+        test.assertTrue(be.progress == 1 && be.energy == 9520, "First progress");
+        be.energy = 0;
+        run(1, be);
+        test.assertTrue(be.progress == 1 && be.heat == 26, "Pause on power loss");
+        be.heat = 10000;
+        be.energy = 1000;
+        run(12, be);
+        test.assertTrue(be.progress == 3997 && be.getItem(2).isEmpty(), "Integer rounding");
+        run(1, be);
+        test.assertTrue(be.progress == 4330 && be.getItem(4).isEmpty(), "Completion deferred");
+        run(1, be);
+        test.assertTrue(be.energy == 792 && be.getItem(2).is(Items.IRON_INGOT)
+                && be.getItem(4).is(Items.GOLD_INGOT) && be.heat == 9996, "Parallel smelting");
+        be.setItem(0, new ItemStack(Items.RAW_GOLD));
+        be.setItem(3, new ItemStack(Items.RAW_GOLD));
+        run(14, be);
+        test.assertTrue(be.getItem(0).getCount() == 1 && be.getItem(4).getCount() == 2, "Blocked channel");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void furnaceInverter(GameTestHelper test) {
+        var be = place(test, Machine.INDUCTION_FURNACE, 3);
+        be.energy = 100;
+        be.setItem(5, new ItemStack(Machine.INVERTER.get(), 2));
+        run(10, be);
+        test.assertTrue(be.heat == 10 && be.energy == 90 && be.progress == 0, "One inversion per slot");
+        be.setItem(6, new ItemStack(Machine.INVERTER.get()));
+        run(1, be);
+        test.assertTrue(be.heat == 6 && be.energy == 90, "Double inversion");
+        test.assertTrue(!be.canPlaceItem(5, new ItemStack(Machine.SPEED.get())), "Unsupported overclocker");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void steelProduction(GameTestHelper test) {
+        var world = test.getLevel();
+        var press = place(test, Machine.COMPRESSOR, 1);
+        var blast = place(test, Machine.BLAST_FURNACE, 3);
+        var heater = place(test, Machine.ELECTRIC_HEAT_GENERATOR, 4);
+        test.assertTrue(world.getRecipeManager().getAllRecipesFor(blast.machine.recipes(0)).size() == 5, "Steel recipes");
+        test.assertTrue(!blast.acceptsEnergy(Direction.UP) && heater.inputVoltage() == 2048, "Heat and EU ports");
+        press.setItem(0, item("fluid_cell").copyWithCount(6));
+        for (int i = 0; i < 6; i++) {
+            press.energy = 600;
+            run(300, press);
+        }
+        output(test, press, 2, "air_cell", 6);
+        test.assertTrue(blast.canPlaceItem(1, press.getItem(2)), "Compressed air cell");
+        blast.setItem(1, press.removeItemNoUpdate(2));
+        blast.setItem(0, new ItemStack(Items.IRON_INGOT));
+        heater.energy = 10000;
+        var coils = world.getCapability(Capabilities.ItemHandler.BLOCK, heater.getBlockPos(), Direction.UP);
+        var remaining = item("coil").copyWithCount(11);
+        test.assertTrue(coils.getSlots() == 10, "Coil slots");
+        for (int i = 0; i < 10; i++) remaining = coils.insertItem(i, remaining, false);
+        test.assertTrue(remaining.getCount() == 1 && coils.extractItem(0, 1, false).isEmpty(), "Single coil per slot");
+        run(6, heater, blast);
+        test.assertTrue(heater.heat == 100 && heater.energy == 9900 && blast.heat == 0, "Misaligned heat ports");
+        test.assertTrue(blast.tank.getFluidAmount() == 6000, "Air stored");
+        output(test, blast, 4, "fluid_cell", 6);
+        world.setBlockAndUpdate(blast.getBlockPos(), blast.getBlockState().setValue(MachineBlock.FACING, Direction.EAST));
+        world.setBlockAndUpdate(heater.getBlockPos(), heater.getBlockState().setValue(MachineBlock.FACING, Direction.WEST));
+        for (int i = 0; i < 5; i++) {
+            heater.energy = 10000;
+            run(100, heater, blast);
+        }
+        test.assertTrue(blast.heat == 50000 && blast.progress == 1 && blast.tank.getFluidAmount() == 5999, "Ignition");
+        heater.energy = 10000;
+        run(1, heater, blast);
+        var tag = blast.saveWithoutMetadata(world.registryAccess());
+        blast.heat = 0;
+        blast.loadWithComponents(tag, world.registryAccess());
+        test.assertTrue(blast.heat == 50100 && blast.progress == 2 && blast.tank.getFluidAmount() == 5998, "Reload");
+        run(5998, heater, blast);
+        output(test, blast, 2, "steel_ingot", 1);
+        output(test, blast, 3, "slag", 1);
+        test.assertTrue(blast.tank.isEmpty() && blast.getItem(0).isEmpty(), "Air and iron consumed");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void verticalHeatPorts(GameTestHelper test) {
+        var world = test.getLevel();
+        var blast = place(test, Machine.BLAST_FURNACE, 3);
+        var face = net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE;
+        var pos = blast.getBlockPos();
+        world.setBlockAndUpdate(pos, blast.getBlockState().setValue(face, net.minecraft.world.level.block.state.properties.AttachFace.CEILING));
+        world.setBlockAndUpdate(pos.below(), Machine.ELECTRIC_HEAT_GENERATOR.block.get().defaultBlockState()
+                .setValue(face, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+        var heater = (MachineEntity) world.getBlockEntity(pos.below());
+        heater.energy = 17;
+        heater.setItem(0, item("coil"));
+        blast.setItem(5, new ItemStack(Machine.INVERTER.get()));
+        run(2, heater, blast);
+        test.assertTrue(blast.heat == 17 && heater.energy == 0 && heater.transmitted == 7, "Vertical preheat");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void blastPause(GameTestHelper test) {
+        var blast = place(test, Machine.BLAST_FURNACE, 3);
+        var handler = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, blast.getBlockPos(), Direction.DOWN);
+        test.assertTrue(handler.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE) == 0, "Reject water");
+        blast.heat = 50003;
+        blast.setItem(0, item("iron_dust"));
+        handler.fill(new FluidStack(CompressedAir.AIR.get(), 1), FluidAction.EXECUTE);
+        run(2, blast);
+        test.assertTrue(blast.progress == 1 && blast.getBlockState().getValue(MachineBlock.LIT), "Pause without air");
+        handler.fill(new FluidStack(CompressedAir.AIR.get(), 10), FluidAction.EXECUTE);
+        run(2, blast);
+        test.assertTrue(blast.progress == 2 && blast.tank.getFluidAmount() == 9, "Pause below threshold");
+        blast.setItem(3, new ItemStack(Items.DIRT));
+        run(1, blast);
+        test.assertTrue(blast.progress == 0, "Reset on blocked output");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void creativeTab(GameTestHelper test) {
         var world = test.getLevel();
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "industrial"));

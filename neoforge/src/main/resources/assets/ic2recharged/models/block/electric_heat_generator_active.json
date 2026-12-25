@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/generator/heat/electric_heat_generator_leftright_active",
+    "down": "ic2recharged:block/generator/heat/electric_heat_generator_bottom",
+    "up": "ic2recharged:block/generator/heat/electric_heat_generator_top_active",
+    "north": "ic2recharged:block/generator/heat/electric_heat_generator_front_active",
+    "east": "ic2recharged:block/generator/heat/electric_heat_generator_leftright_active",
+    "south": "ic2recharged:block/generator/heat/electric_heat_generator_back_active",
+    "west": "ic2recharged:block/generator/heat/electric_heat_generator_leftright_active"
+  }
+}

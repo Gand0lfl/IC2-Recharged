@@ -33,7 +33,29 @@ final class MachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         int x = kind == Machine.METAL_FORMER ? 17 : kind == Machine.GENERATOR ? 57 : 56;
-        if (kind.multiOutput()) {
+        if (kind == Machine.INDUCTION_FURNACE) {
+            machineSlot(0, 43, 17);
+            machineSlot(1, 51, 53);
+            machineSlot(2, 113, 35);
+            machineSlot(3, 59, 17);
+            machineSlot(4, 129, 35);
+            machineSlot(5, 152, 26);
+            machineSlot(6, 152, 44);
+        } else if (kind == Machine.BLAST_FURNACE) {
+            machineSlot(0, 56, 25);
+            machineSlot(1, 8, 53);
+            machineSlot(2, 112, 25);
+            machineSlot(3, 112, 43);
+            machineSlot(4, 26, 53);
+            machineSlot(5, 152, 8);
+            machineSlot(6, 152, 26);
+        } else if (kind == Machine.ELECTRIC_HEAT_GENERATOR) {
+            for (int i = 0; i < 11; i++) {
+                int coil = i == 0 ? 0 : i - 1;
+                if (i == 1) machineSlot(i, 8, 62);
+                else machineSlot(i, 44 + coil % 5 * 18, 27 + coil / 5 * 18);
+            }
+        } else if (kind.multiOutput()) {
             boolean wash = kind == Machine.ORE_WASHING_PLANT;
             machineSlot(0, wash ? 104 : 11, wash ? 17 : 18);
             machineSlot(1, 11, 54);
@@ -43,7 +65,7 @@ final class MachineMenu extends AbstractContainerMenu {
             machineSlot(1, x, 53);
             if (!kind.twoSlots()) machineSlot(2, 116, 35);
         }
-        if (kind.electric()) {
+        if (kind.electric() && !kind.specialFurnace() && !kind.heatPort()) {
             for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, 8 + 18 * i);
         }
         if (kind == Machine.ORE_WASHING_PLANT) {
@@ -75,6 +97,9 @@ final class MachineMenu extends AbstractContainerMenu {
 
     private void machineSlot(int index, int x, int y) {
         addSlot(new Slot(machineSlots, index, x, y) {
+            @Override public int getMaxStackSize() {
+                return machine == Machine.ELECTRIC_HEAT_GENERATOR && index != 1 ? 1 : super.getMaxStackSize();
+            }
             @Override public boolean mayPlace(ItemStack stack) {
                 return MachineEntity.accepts(owner.level(), machine, index, stack, Math.max(1, data.get(8)), mode());
             }
@@ -107,6 +132,10 @@ final class MachineMenu extends AbstractContainerMenu {
         var copy = stack.copy();
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (machine.specialFurnace() || machine.heatPort() || stack.is(Machine.INVERTER.get())) {
+            for (int i = 0; i < playerStart && !stack.isEmpty(); i++)
+                if (slots.get(i).mayPlace(stack)) moveItemStackTo(stack, i, i + 1, false);
+            if (stack.getCount() == copy.getCount()) return ItemStack.EMPTY;
         } else if (machine.electric() && MachineRates.upgrade(stack)) {
             if (!moveItemStackTo(stack, 3, 7, false)) return ItemStack.EMPTY;
         } else {

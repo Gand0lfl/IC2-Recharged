@@ -13,6 +13,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = IC2Port.MOD_ID, value = Dist.CLIENT)
 public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
@@ -20,6 +22,20 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "textures/gui/common.png");
     private static final ResourceLocation STORAGE = background("guielectricblock");
     private static final ResourceLocation PAD = background("guichargepadblock");
+    private static final ResourceLocation HEATER = background("guielectricheatgenerator");
+    private static final ResourceLocation IN = background("overlay/induction_furnace_input");
+    private static final ResourceLocation OUT = background("overlay/induction_furnace_output");
+    private static final ResourceLocation AIR = ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "block/fluid/air_still");
+
+    @SubscribeEvent
+    public static void airTexture(RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override public ResourceLocation getStillTexture() { return AIR; }
+            @Override public ResourceLocation getFlowingTexture() { return AIR; }
+            @Override public int getTintColor() { return 0xffdcdcdc; }
+        }, CompressedAir.TYPE.get());
+    }
+
     private static final ResourceLocation WASHER = background("guiorewashingplant");
     private static final ResourceLocation CENTRIFUGE = background("guitermalcentrifuge");
     private static final ResourceLocation FORMER = background("guimetalformer");
@@ -88,8 +104,13 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             g.blit(WASHER, leftPos + 37, topPos + 16, 37, 16, 87, 63);
         if (menu.kind() == Machine.CENTRIFUGE)
             g.blit(CENTRIFUGE, leftPos + 40, topPos + 18, 40, 18, 80, 60);
+        if (menu.kind() == Machine.INDUCTION_FURNACE) {
+            g.blit(IN, leftPos + 42, topPos + 16, 0, 0, 34, 18, 34, 18);
+            g.blit(OUT, leftPos + 110, topPos + 30, 0, 0, 38, 26, 38, 26);
+        }
         for (var slot : menu.slots) {
-            if (!menu.kind().multiOutput() && !menu.kind().twoSlots() && slot.index == 2)
+            if (menu.kind() == Machine.INDUCTION_FURNACE && slot.index < 5 && slot.index != 1) continue;
+            if (!menu.kind().specialFurnace() && !menu.kind().multiOutput() && !menu.kind().twoSlots() && slot.index == 2)
                 part(g, slot.x - 5, slot.y - 5, 99, 35, 26, 26);
             else part(g, slot.x - 1, slot.y - 1, 103, 7, 18, 18);
         }
@@ -146,7 +167,34 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             part(g, 52, 39, 200, 19, Math.round(46 * progress), 9);
             return;
         }
+        if (kind == Machine.ELECTRIC_HEAT_GENERATOR) {
+            g.blit(HEATER, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+            int h = (int) Math.round(13 * charge);
+            part(g, 12, 57 - h, 116, 78 - h, 7, h);
+            return;
+        }
         panel(g);
+        if (kind.specialFurnace()) {
+            boolean blast = kind == Machine.BLAST_FURNACE;
+            int x = blast ? 80 : 81;
+            float progress = Math.clamp((float) menu.data.get(2) / Math.max(1, menu.data.get(4)), 0, 1);
+            part(g, x - 5, 35, 160, 0, 32, 16);
+            part(g, x, 35, 165, 16, Math.round(22 * progress), 15);
+            if (blast) {
+                part(g, 14, 33, 224, 47, 22, 6);
+                part(g, 15, 34, 225, 54, Math.min(20, Math.round((menu.data.get(12) & 65535) / 2500F)), 4);
+                part(g, 55, 42, 8, 160, 18, 18);
+                if (menu.data.get(10) > 0) {
+                    var air = minecraft.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).apply(AIR);
+                    g.blit(leftPos + 56, topPos + 43, 0, 16, 16, air);
+                }
+            } else {
+                part(g, 51, 36, 96, 64, 16, 16);
+                int h = (int) Math.round(13 * charge);
+                part(g, 55, 50 - h, 116, 78 - h, 7, h);
+            }
+            return;
+        }
         if (kind.multiOutput()) {
             oreGauges(g, charge);
             return;
@@ -186,7 +234,18 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         var kind = menu.kind();
-        if (kind.multiOutput() || kind == Machine.METAL_FORMER) {
+        if (kind == Machine.ELECTRIC_HEAT_GENERATOR) {
+            var output = Component.translatable("gui.ic2recharged.hUmax", menu.data.get(13), menu.data.get(14));
+            g.drawString(font, output, 88 - font.width(output) / 2, 68, 5752026, false);
+            g.drawString(font, title, titleLabelX, 6, 0x404040, false);
+            return;
+        }
+        if (kind.specialFurnace()) {
+            boolean blast = kind == Machine.BLAST_FURNACE;
+            g.drawString(font, Component.translatable("gui.ic2recharged.heat"), blast ? 14 : 8, blast ? 23 : 36, 0x404040, false);
+            if (!blast) g.drawString(font, menu.data.get(12) / 100 + "%", 10, 46, 0x404040, false);
+        }
+        if (kind.specialFurnace() || kind.multiOutput() || kind == Machine.METAL_FORMER) {
             float scale = Math.min(1F, 140F / Math.max(1, font.width(title)));
             g.pose().pushPose();
             g.pose().translate(78, 6, 0);
@@ -232,8 +291,22 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 || (menu.kind() == Machine.CENTRIFUGE && isHovering(67, 66, 22, 6, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.data.get(10) + " / " + menu.data.get(11)
                     + (wash ? " mB" : "")), mouseX, mouseY);
-        int boltX = menu.kind().multiOutput() ? 11 : menu.kind() == Machine.METAL_FORMER ? 16 : 55;
-        if ((menu.kind().electric() && isHovering(boltX, menu.kind().multiOutput() ? 37 : 36, 16, 16, mouseX, mouseY))
+        if (menu.kind() == Machine.BLAST_FURNACE && isHovering(55, 42, 18, 18, mouseX, mouseY))
+            g.renderTooltip(font, Component.translatable("fluid_type.ic2recharged.compressed_air")
+                    .append(" " + menu.data.get(10) + " / 8000 mB"), mouseX, mouseY);
+        if (menu.kind() == Machine.ELECTRIC_HEAT_GENERATOR) {
+            if (isHovering(34, 66, 109, 13, mouseX, mouseY))
+                g.renderTooltip(font, Component.translatable("gui.ic2recharged.tooltipheat"), mouseX, mouseY);
+            if (isHovering(43, 26, 90, 36, mouseX, mouseY) && (hoveredSlot == null || !hoveredSlot.hasItem()))
+                g.renderTooltip(font, Component.translatable("gui.ic2recharged.coils"), mouseX, mouseY);
+        }
+        int boltX = switch (menu.kind()) {
+            case INDUCTION_FURNACE -> 51;
+            case ELECTRIC_HEAT_GENERATOR -> 8;
+            case METAL_FORMER -> 16;
+            default -> menu.kind().multiOutput() ? 11 : 55;
+        };
+        if ((menu.kind().electric() && isHovering(boltX, boltX == 8 ? 43 : menu.kind().multiOutput() ? 37 : 36, 16, 16, mouseX, mouseY))
                 || (menu.kind().twoSlots() && isHovering(menu.kind().storage() ? 75 : 96, menu.kind().storage() ? 27 : 28, 32, 32, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.energy() + " / " + menu.capacity() + " EU"), mouseX, mouseY);
     }

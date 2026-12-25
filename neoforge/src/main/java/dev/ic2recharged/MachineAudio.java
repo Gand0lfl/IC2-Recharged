@@ -13,19 +13,23 @@ final class MachineAudio extends AbstractTickableSoundInstance {
     private static final WeakHashMap<MachineEntity, MachineAudio> ACTIVE = new WeakHashMap<>();
     private final WeakReference<MachineEntity> source;
 
-    private MachineAudio(MachineEntity machine) {
-        super(sound(machine.machine), SoundSource.BLOCKS, RandomSource.create());
+    private final boolean intro;
+
+    private MachineAudio(MachineEntity machine, String phase) {
+        super(sound(machine.machine, phase), SoundSource.BLOCKS, RandomSource.create());
         source = new WeakReference<>(machine);
         var pos = machine.getBlockPos();
         x = pos.getX() + 0.5;
         y = pos.getY() + 0.5;
         z = pos.getZ() + 0.5;
-        looping = true;
+        intro = phase.equals("start");
+        looping = phase.equals("loop");
         volume = 0.45F;
     }
 
-    private static SoundEvent sound(Machine machine) {
+    private static SoundEvent sound(Machine machine, String phase) {
         String path = switch (machine) {
+            case INDUCTION_FURNACE -> "machines.induction_furnace.induction_" + phase;
             case GENERATOR -> "generators.generator_loop";
             case ELECTRIC_FURNACE -> "machines.electro_furnace.electro_furnace_loop";
             default -> "machines." + machine.id + "_op";
@@ -36,7 +40,8 @@ final class MachineAudio extends AbstractTickableSoundInstance {
     private static boolean audible(MachineEntity machine) {
         var client = Minecraft.getInstance();
         return machine != null && !machine.isRemoved() && machine.getLevel() == client.level
-                && machine.getBlockState().getValue(MachineBlock.LIT) && client.player != null
+                && (machine.machine == Machine.INDUCTION_FURNACE ? machine.inductionSound
+                    : machine.getBlockState().getValue(MachineBlock.LIT)) && client.player != null
                 && client.player.distanceToSqr(machine.getBlockPos().getCenter()) < 256;
     }
 
@@ -44,15 +49,19 @@ final class MachineAudio extends AbstractTickableSoundInstance {
         if (!audible(machine)) return;
         var manager = Minecraft.getInstance().getSoundManager();
         var loop = ACTIVE.get(machine);
-        if (loop != null && (machine.getLevel().getGameTime() % 20 != 0 || manager.isActive(loop))) return;
-        loop = new MachineAudio(machine);
+        if (loop != null && ((!loop.intro && machine.getLevel().getGameTime() % 20 != 0) || manager.isActive(loop))) return;
+        loop = new MachineAudio(machine, loop == null && machine.machine == Machine.INDUCTION_FURNACE ? "start" : "loop");
         ACTIVE.put(machine, loop);
         manager.play(loop);
     }
 
     @Override public void tick() {
         var machine = source.get();
+        if (!intro && !looping) return;
         if (!audible(machine) || ACTIVE.get(machine) != this) {
+            if (machine != null && !machine.isRemoved() && machine.machine == Machine.INDUCTION_FURNACE
+                    && !machine.inductionSound && machine.getLevel() == Minecraft.getInstance().level)
+                Minecraft.getInstance().getSoundManager().playDelayed(new MachineAudio(machine, "stop"), 1);
             ACTIVE.remove(machine, this);
             stop();
         }
