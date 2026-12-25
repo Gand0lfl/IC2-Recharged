@@ -43,6 +43,8 @@
     "ic2recharged:block_cutter",
     "ic2recharged:solid_canner",
     "ic2recharged:canner",
-    "ic2recharged:industrial_workbench"
+    "ic2recharged:industrial_workbench",
+    "ic2recharged:batch_crafter",
+    "ic2recharged:uu_assembly_bench"
   ]
 }

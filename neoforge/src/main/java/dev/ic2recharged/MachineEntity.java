@@ -29,6 +29,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     final Machine machine;
     final ProcessTank tank;
     final CannerTanks canner;
+    final BatchCrafter batch;
     boolean weakBlade;
     private static final int[] AUX = {INPUT, 7, OUTPUT};
     int heat, workHeat = 5000, transmitted, duration = 300;
@@ -74,6 +75,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         machine = ((MachineBlock) state.getBlock()).machine;
         rates = MachineRates.calculate(machine, 0, 0, 0);
         tank = machine == Machine.ORE_WASHING_PLANT || machine == Machine.BLAST_FURNACE ? new ProcessTank(this) : null;
+        batch = machine.batch() ? new BatchCrafter(machine) : null;
         canner = machine == Machine.CANNER ? new CannerTanks(this) : null;
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
     }
@@ -118,6 +120,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
+        if (batch != null) batch.save(tag, provider);
         if (canner != null) canner.save(tag, provider);
         if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
         if (machine.heatPort()) tag.putInt(machine == Machine.BLAST_FURNACE ? "heat" : "HeatBuffer", heat);
@@ -138,6 +141,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (tank != null) tank.restore(tag.getInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water"));
         heat = tag.getInt(machine == Machine.ELECTRIC_HEAT_GENERATOR ? "HeatBuffer" : "heat");
         energy = Math.max(0, tag.getDouble("EU"));
+        if (batch != null) batch.load(tag, provider);
         if (canner != null) canner.load(tag, provider);
         mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
         experience = tag.getDouble("Experience");
@@ -164,6 +168,10 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
+        if (machine.batch() && slot != POWER) {
+            if (slot < 3 || slot >= 7) return false;
+            return machine == Machine.UU_ASSEMBLY_BENCH ? stack.is(Machine.TRANSFORMER.get()) : MachineRates.upgrade(stack);
+        }
         if (machine == Machine.ELECTRIC_HEAT_GENERATOR && slot != POWER) return stack.is(Materials.COIL.get());
         if (machine.specialFurnace()) {
             if (slot >= 5) return stack.is(Machine.INVERTER.get());
@@ -201,6 +209,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (batch != null && BatchCrafter.ingredient(slot)) return batch.accepts(level, slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.accepts(this, level, slot, stack);
         if (machine.canning() && (slot == INPUT || slot == 7))
             return Canning.accepts(mode, slot, stack, getItem(slot == INPUT ? 7 : INPUT));
@@ -208,6 +217,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
+        if (batch != null) return BatchCrafter.PORTS;
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.INSERT;
         if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return COILS;
         if (machine.specialFurnace()) return machine == Machine.BLAST_FURNACE ? BLAST : INDUCTION;
@@ -233,6 +243,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (batch != null) return BatchCrafter.ingredient(slot) && canPlaceItem(slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return slot >= 9 && slot < 31 && canPlaceItem(slot, stack);
         int first = preferred(side);
         return accessible(slot) && canPlaceItem(slot, stack)
@@ -246,6 +257,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (batch != null) return slot == OUTPUT || slot >= 15 && slot < 24
+                && (!side.getAxis().isHorizontal() || getItem(OUTPUT).isEmpty());
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return false;
         int first = preferred(side);
         return canOutput(slot) && (machine.specialFurnace() || slot >= 7 || first == slot || !canOutput(first));
@@ -409,6 +422,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (machine.specialFurnace() || machine.heatPort()) return ThermalMachines.tick(this);
+        if (batch != null) return batch.tick(this);
         if (machine.canning()) return Canning.tick(this);
         if (machine.multiOutput()) return OreProcessing.tick(this);
         var input = new SingleRecipeInput(getItem(INPUT));

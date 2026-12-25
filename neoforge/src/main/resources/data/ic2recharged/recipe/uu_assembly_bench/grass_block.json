@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "   ",
+    "U  ",
+    "U  "
+  ],
+  "result": {
+    "id": "minecraft:grass_block",
+    "count": 16
+  }
+}

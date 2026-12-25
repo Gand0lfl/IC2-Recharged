@@ -482,6 +482,137 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void batchTemplate(GameTestHelper test) {
+        var be = place(test, Machine.BATCH_CRAFTER, 3);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (MachineMenu) be.createMenu(1, player.getInventory());
+        var pick = net.minecraft.world.inventory.ClickType.PICKUP;
+        menu.setCarried(new ItemStack(Items.OAK_PLANKS, 5));
+        menu.clicked(25, 0, pick, player);
+        menu.clicked(28, 1, pick, player);
+        test.assertTrue(menu.getCarried().getCount() == 5 && menu.getSlot(25).getItem().getCount() == 1
+                && menu.quickMoveStack(player, 28).isEmpty(), "Template must not consume or supply items");
+        menu.setCarried(ItemStack.EMPTY);
+        run(1, be);
+        test.assertTrue(menu.getSlot(33).getItem().is(Items.STICK) && !menu.getSlot(33).mayPickup(player), "Preview");
+        menu.clicked(33, 0, pick, player);
+        test.assertTrue(menu.getCarried().isEmpty() && menu.quickMoveStack(player, 33).isEmpty(), "Virtual result");
+        player.getInventory().setItem(9, new ItemStack(Items.BIRCH_PLANKS, 5));
+        menu.quickMoveStack(player, 34);
+        test.assertTrue(be.getItem(7).getCount() == 3 && be.getItem(10).getCount() == 2, "Alternative planks balanced");
+        test.assertTrue(be.rates.capacity() == 20080 && be.inputVoltage() == 32, "Batch storage and tier");
+        be.energy = 80;
+        run(20, be);
+        test.assertTrue(be.progress == 20 && be.getBlockState().getAnalogOutputSignal(test.getLevel(), be.getBlockPos()) == 7,
+                "Half cycle comparator");
+        var saved = be.saveWithoutMetadata(test.getLevel().registryAccess());
+        be.batch.grid.clearContent();
+        be.loadWithComponents(saved, test.getLevel().registryAccess());
+        be.setItem(2, new ItemStack(Items.STICK, 61));
+        run(1, be);
+        test.assertTrue(be.progress == 20 && be.energy == 40, "Full output pauses");
+        be.removeItemNoUpdate(2);
+        run(20, be);
+        test.assertTrue(be.getItem(2).is(Items.STICK) && be.getItem(2).getCount() == 4 && be.energy == 0,
+                "Saved batch completed for 80 EU");
+        be.energy = 80;
+        run(3, be);
+        be.removeItemNoUpdate(7);
+        be.removeItemNoUpdate(10);
+        run(1, be);
+        test.assertTrue(be.progress == 3 && be.energy == 74, "Missing input retains progress");
+        menu.clicked(25, 0, pick, player);
+        menu.clicked(28, 0, pick, player);
+        run(1, be);
+        test.assertTrue(be.progress == 0 && menu.getSlot(33).getItem().isEmpty(), "Invalid recipe resets progress");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void batchOverclock(GameTestHelper test) {
+        var be = place(test, Machine.BATCH_CRAFTER, 3);
+        be.batch.grid.setItem(0, new ItemStack(Items.OAK_LOG));
+        be.setItem(0, new ItemStack(Items.OAK_LOG));
+        be.setItem(3, new ItemStack(Machine.SPEED.get(), 12));
+        be.energy = 2000;
+        run(1, be);
+        test.assertTrue(be.rates.operations() == 2 && be.rates.ticks() == 1, "12 overclockers");
+        test.assertTrue(be.getItem(0).isEmpty() && be.getItem(2).is(Items.OAK_PLANKS)
+                && be.getItem(2).getCount() == 8 && be.energy == 1437, "Experimental checks stock once per tick");
+        run(1, be);
+        test.assertTrue(be.energy == 1437 && be.getItem(2).getCount() == 8, "Stop on next tick");
+        be.setItem(0, new ItemStack(Items.OAK_LOG, 2));
+        be.setItem(2, new ItemStack(Items.OAK_PLANKS, 60));
+        run(1, be);
+        test.assertTrue(be.getItem(2).getCount() == 64 && be.getItem(0).getCount() == 1, "Check each output");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void batchReturns(GameTestHelper test) {
+        var be = place(test, Machine.BATCH_CRAFTER, 4);
+        var cake = new net.minecraft.world.item.Item[]{Items.MILK_BUCKET, Items.MILK_BUCKET, Items.MILK_BUCKET,
+                Items.SUGAR, Items.EGG, Items.SUGAR, Items.WHEAT, Items.WHEAT, Items.WHEAT};
+        for (int i = 0; i < 9; i++) {
+            be.batch.grid.setItem(i, new ItemStack(cake[i]));
+            be.setItem(BatchCrafter.input(i), new ItemStack(cake[i]));
+        }
+        be.energy = 80;
+        run(40, be);
+        test.assertTrue(be.getItem(2).is(Items.CAKE) && be.getItem(15).is(Items.BUCKET)
+                && be.getItem(15).getCount() == 3, "Cake and three buckets");
+        test.assertTrue(be.canTakeItemThroughFace(2, be.getItem(2), Direction.EAST)
+                && !be.canTakeItemThroughFace(15, be.getItem(15), Direction.EAST)
+                && be.canTakeItemThroughFace(15, be.getItem(15), Direction.DOWN), "Side output priority");
+        be.removeItemNoUpdate(2);
+        test.assertTrue(be.canTakeItemThroughFace(15, be.getItem(15), Direction.EAST), "Side fallback");
+        be.batch.grid.clearContent();
+        be.batch.grid.setItem(4, item("forge_hammer"));
+        be.batch.grid.setItem(5, new ItemStack(Items.IRON_INGOT));
+        be.setItem(10, item("forge_hammer"));
+        be.setItem(11, new ItemStack(Items.IRON_INGOT, 2));
+        be.energy = 160;
+        run(80, be);
+        output(test, be, 2, "iron_plate", 2);
+        test.assertTrue(be.getItem(10).getDamageValue() == 2 && be.getItem(11).isEmpty(), "Tool returned to offset cell");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void assemblyPatterns(GameTestHelper test) {
+        var be = place(test, Machine.UU_ASSEMBLY_BENCH, 3);
+        var recipes = test.getLevel().getRecipeManager().getAllRecipesFor(Machine.ASSEMBLY.get());
+        test.assertTrue(recipes.size() == 41, "Expected 41 solid UU recipes");
+        test.assertTrue(!be.canPlaceItem(3, new ItemStack(Machine.SPEED.get()))
+                && !be.canPlaceItem(3, new ItemStack(Machine.STORAGE.get()))
+                && be.canPlaceItem(3, new ItemStack(Machine.TRANSFORMER.get())), "Assembly upgrade restrictions");
+        var shapes = new java.util.HashSet<String>();
+        for (var holder : recipes) {
+            var recipe = holder.value();
+            var shape = String.join("", recipe.pattern());
+            test.assertTrue(shapes.add(shape), "Duplicate UU shape");
+            for (int i = 0; i < 9; i++) {
+                var stack = shape.charAt(i) == 'U' ? item("matter") : ItemStack.EMPTY;
+                be.batch.grid.setItem(i, stack.copy());
+                be.setItem(BatchCrafter.input(i), stack);
+            }
+            be.energy = 80;
+            run(40, be);
+            var result = be.removeItemNoUpdate(2);
+            test.assertTrue(ItemStack.matches(result, recipe.result()) && be.energy == 0, "Failed " + holder.id());
+            if (shape.equals(" U       ")) test.assertTrue(result.is(Items.OAK_LOG) && result.getCount() == 8, "Top centre");
+            if (shape.equals("    U    ")) test.assertTrue(result.is(Items.STONE) && result.getCount() == 16, "Centre");
+            if (shape.equals("UUUUUUUUU")) test.assertTrue(result.is(Items.DIAMOND) && result.getCount() == 1, "Diamond");
+            for (int i = 0; i < 9; i++) test.assertTrue(be.getItem(BatchCrafter.input(i)).isEmpty(), "Unconsumed matter");
+        }
+        be.batch.grid.clearContent();
+        be.batch.grid.setItem(0, new ItemStack(Items.OAK_LOG));
+        run(1, be);
+        test.assertTrue(be.batch.grid.getItem(9).isEmpty(), "Vanilla recipes unavailable on UU table");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void creativeTab(GameTestHelper test) {
         var world = test.getLevel();
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "industrial"));

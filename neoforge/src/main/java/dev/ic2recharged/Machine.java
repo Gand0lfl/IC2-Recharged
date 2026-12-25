@@ -23,7 +23,7 @@ enum Machine {
     ORE_WASHING_PLANT(500, 16), CENTRIFUGE(500, 48),
     INDUCTION_FURNACE(4000, 15), BLAST_FURNACE(6000, 0), ELECTRIC_HEAT_GENERATOR(1, 100),
     BLOCK_CUTTER(450, 4), SOLID_CANNER(200, 2), CANNER(200, 4),
-    INDUSTRIAL_WORKBENCH(0, 0),
+    INDUSTRIAL_WORKBENCH(0, 0), BATCH_CRAFTER(40, 2, 20000), UU_ASSEMBLY_BENCH(40, 2, 20000),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -39,11 +39,15 @@ enum Machine {
     DeferredHolder<RecipeSerializer<?>, MachineRecipe.Serializer> serializer;
 
     Machine(int ticks, int rate) {
+        this(ticks, rate, ticks == 0 ? 4000 : ticks * rate);
+    }
+
+    Machine(int ticks, int rate, int buffer) {
         gridTier = 0;
         transformer = pad = false;
         this.ticks = ticks;
         this.rate = rate;
-        capacity = ticks == 0 ? 4000 : ticks * rate;
+        capacity = buffer;
     }
 
     Machine(int tier, int capacity, boolean transformer, boolean pad) {
@@ -54,6 +58,7 @@ enum Machine {
         ticks = rate = 0;
     }
 
+    boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
     boolean auxiliaryInput() { return canning() || this == BLOCK_CUTTER; }
@@ -64,6 +69,7 @@ enum Machine {
             case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
             case CENTRIFUGE -> 9;
             case INDUSTRIAL_WORKBENCH -> 31;
+            case BATCH_CRAFTER, UU_ASSEMBLY_BENCH -> 24;
             case BLAST_FURNACE -> 7;
             case BLOCK_CUTTER, CANNER, SOLID_CANNER -> 8;
             default -> electric() ? 7 : 3;
@@ -75,7 +81,7 @@ enum Machine {
         if (this == CANNER) return "gui.ic2recharged.canner." + mode;
         return "gui.ic2recharged." + (this == METAL_FORMER ? "forming" : pad ? "pad" : "storage") + "." + mode;
     }
-    int screenHeight() { return this == INDUSTRIAL_WORKBENCH ? 228 : this == CANNER ? 184 : pad ? 161 : storage() ? 196 : 166; }
+    int screenHeight() { return batch() ? 206 : this == INDUSTRIAL_WORKBENCH ? 228 : this == CANNER ? 184 : pad ? 161 : storage() ? 196 : 166; }
 
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
@@ -96,6 +102,10 @@ enum Machine {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
     static final DeferredHolder<RecipeSerializer<?>, ConsumingRecipe.Serializer> CONSUMING =
             SERIALIZERS.register("crafting_consuming", ConsumingRecipe.Serializer::new);
+    static final DeferredHolder<RecipeType<?>, RecipeType<AssemblyRecipe>> ASSEMBLY =
+            TYPES.register("uu_assembly_bench", key -> RecipeType.simple(key));
+    static final DeferredHolder<RecipeSerializer<?>, AssemblyRecipe.Serializer> ASSEMBLY_SERIALIZER =
+            SERIALIZERS.register("uu_assembly_bench", AssemblyRecipe.Serializer::new);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
     static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
@@ -128,7 +138,7 @@ enum Machine {
                     SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
                 }
                 machine.type = FORMING.getFirst();
-            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.canning() && machine != ELECTRIC_FURNACE
+            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.batch() && !machine.canning() && machine != ELECTRIC_FURNACE
                     && machine != INDUCTION_FURNACE && machine != ELECTRIC_HEAT_GENERATOR) {
                 machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
                 machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));

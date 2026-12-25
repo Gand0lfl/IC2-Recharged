@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    " U ",
+    " U ",
+    " UU"
+  ],
+  "result": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 9
+  }
+}

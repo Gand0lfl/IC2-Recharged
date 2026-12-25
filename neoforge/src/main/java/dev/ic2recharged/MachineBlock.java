@@ -34,6 +34,8 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (machine.batch() && level.getBlockEntity(pos) instanceof MachineEntity crafter)
+            return crafter.progress * 15 / crafter.rates.ticks();
         if (machine == Machine.INDUCTION_FURNACE && level.getBlockEntity(pos) instanceof MachineEntity furnace)
             return furnace.heat * 15 / 10000;
         if (machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be)
@@ -58,7 +60,7 @@ class MachineBlock extends AbstractFurnaceBlock {
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return null;
-        if (level.isClientSide && (machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (level.isClientSide && (machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);

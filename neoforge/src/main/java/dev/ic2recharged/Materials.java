@@ -49,6 +49,8 @@ final class Materials {
 
     static void register(IEventBus bus) {
         MaterialList.blocks();
+        ITEMS.registerSimpleItem("wrench", new Item.Properties().durability(120));
+        ITEMS.registerSimpleItem("wrench_new", new Item.Properties().durability(120));
         ITEMS.register("tool_box", () -> new Item(new Item.Properties().stacksTo(1)));
         var fence = BLOCKS.register("iron_fence", () -> new FenceBlock(Properties.ofFullCopy(Blocks.IRON_BARS).strength(5, 10)) {
             @Override public boolean connectsTo(BlockState state, boolean solid, Direction side) {

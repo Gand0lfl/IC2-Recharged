@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "   ",
+    " U ",
+    " U "
+  ],
+  "result": {
+    "id": "ic2recharged:water_sheet",
+    "count": 1
+  }
+}

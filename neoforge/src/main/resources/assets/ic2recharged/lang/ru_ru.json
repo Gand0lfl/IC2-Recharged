@@ -301,5 +301,9 @@
   "gui.ic2recharged.side.3": "Запад",
   "gui.ic2recharged.side.4": "Восток",
   "gui.ic2recharged.side.5": "Низ",
-  "gui.ic2recharged.clear": "Очистить сетку"
+  "gui.ic2recharged.clear": "Очистить сетку",
+  "block.ic2recharged.batch_crafter": "Автоматический верстак",
+  "block.ic2recharged.uu_assembly_bench": "Сборочный стол для материи",
+  "item.ic2recharged.wrench": "Гаечный ключ",
+  "item.ic2recharged.wrench_new": "Гаечный ключ (новый)"
 }

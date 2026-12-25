@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    " U ",
+    "UU ",
+    "UU "
+  ],
+  "result": {
+    "id": "minecraft:flint",
+    "count": 32
+  }
+}

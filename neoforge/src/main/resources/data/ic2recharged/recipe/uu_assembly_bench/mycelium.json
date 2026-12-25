@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "   ",
+    "U U",
+    "UUU"
+  ],
+  "result": {
+    "id": "minecraft:mycelium",
+    "count": 24
+  }
+}

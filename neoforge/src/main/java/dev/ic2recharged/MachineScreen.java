@@ -44,6 +44,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    private static final ResourceLocation BATCH = background("guibatchcrafter");
     private static final ResourceLocation BENCH = background("guiindustrialworkbench");
     private static final ResourceLocation CUTTER = background("guiblockcutter");
     private static final ResourceLocation CANNER = background("guicanner");
@@ -253,6 +254,15 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             for (int i = 0; i < 6; i++) g.renderItem(menu.adjacent(i), leftPos + 174, topPos + 4 + i * 18);
             return;
         }
+        if (kind.batch()) {
+            g.blit(BATCH, leftPos, topPos, 0, 0, 176, 206);
+            int h = (int) Math.round(13 * charge);
+            part(g, 12, 58 - h, 116, 78 - h, 7, h);
+            float progress = Math.clamp((float) menu.data.get(2) / Math.max(1, menu.data.get(4)), 0, 1);
+            part(g, 85, 35, 160, 0, 32, 16);
+            part(g, 90, 35, 165, 16, Math.round(22 * progress), 15);
+            return;
+        }
         if (kind.auxiliaryInput()) {
             packaging(g, charge);
             return;
@@ -355,14 +365,14 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             g.drawString(font, Component.translatable("gui.ic2recharged.heat"), blast ? 14 : 8, blast ? 23 : 36, 0x404040, false);
             if (!blast) g.drawString(font, menu.data.get(12) / 100 + "%", 10, 46, 0x404040, false);
         }
-        if (kind.auxiliaryInput() || kind.specialFurnace() || kind.multiOutput() || kind == Machine.METAL_FORMER) {
+        if (kind.batch() || kind.auxiliaryInput() || kind.specialFurnace() || kind.multiOutput() || kind == Machine.METAL_FORMER) {
             float scale = Math.min(1F, 140F / Math.max(1, font.width(title)));
             g.pose().pushPose();
             g.pose().translate(78, 6, 0);
             g.pose().scale(scale, scale, 1);
             g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
             g.pose().popPose();
-            if (kind != Machine.ORE_WASHING_PLANT && !kind.canning() && kind != Machine.BLOCK_CUTTER)
+            if (!kind.batch() && kind != Machine.ORE_WASHING_PLANT && !kind.canning() && kind != Machine.BLOCK_CUTTER)
                 g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
             return;
         }
@@ -442,11 +452,11 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         int boltX = switch (menu.kind()) {
             case INDUCTION_FURNACE -> 51;
-            case ELECTRIC_HEAT_GENERATOR -> 8;
+            case ELECTRIC_HEAT_GENERATOR, BATCH_CRAFTER, UU_ASSEMBLY_BENCH -> 8;
             case METAL_FORMER -> 16;
             default -> menu.kind().multiOutput() ? 11 : 55;
         };
-        if ((menu.kind().electric() && isHovering(boltX, boltX == 8 ? 43 : menu.kind().multiOutput() ? 37 : 36, 16, 16, mouseX, mouseY))
+        if ((menu.kind().electric() && isHovering(boltX, menu.kind().batch() ? 44 : boltX == 8 ? 43 : menu.kind().multiOutput() ? 37 : 36, 16, 16, mouseX, mouseY))
                 || (menu.kind().twoSlots() && isHovering(menu.kind().storage() ? 75 : 96, menu.kind().storage() ? 27 : 28, 32, 32, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.energy() + " / " + menu.capacity() + " EU"), mouseX, mouseY);
     }

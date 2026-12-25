@@ -301,5 +301,9 @@
   "gui.ic2recharged.side.3": "West",
   "gui.ic2recharged.side.4": "East",
   "gui.ic2recharged.side.5": "Bottom",
-  "gui.ic2recharged.clear": "Clear"
+  "gui.ic2recharged.clear": "Clear",
+  "block.ic2recharged.batch_crafter": "Batch Crafter",
+  "block.ic2recharged.uu_assembly_bench": "UU Assembly Bench",
+  "item.ic2recharged.wrench": "Wrench",
+  "item.ic2recharged.wrench_new": "Wrench (New)"
 }

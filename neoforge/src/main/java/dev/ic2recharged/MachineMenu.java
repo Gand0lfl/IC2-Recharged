@@ -16,6 +16,7 @@ final class MachineMenu extends AbstractContainerMenu {
     private final Player owner;
     private final int playerStart;
     private Workbench bench;
+    private BatchCrafter batch;
     private MachineEntity parentBench;
     private final DataSlot returnButton = DataSlot.standalone();
     private final ContainerData adjacent = new SimpleContainerData(6);
@@ -42,7 +43,12 @@ final class MachineMenu extends AbstractContainerMenu {
         addDataSlots(data);
         addDataSlot(returnButton);
         int x = kind == Machine.METAL_FORMER ? 17 : kind == Machine.GENERATOR ? 57 : 56;
-        if (kind == Machine.INDUSTRIAL_WORKBENCH) {
+        if (kind.batch()) {
+            batch = inventory instanceof MachineEntity be ? be.batch : new BatchCrafter(kind);
+            machineSlot(0, 8, 84);
+            machineSlot(1, 8, 62);
+            machineSlot(2, 124, 35);
+        } else if (kind == Machine.INDUSTRIAL_WORKBENCH) {
             addDataSlots(adjacent);
             bench = new Workbench(inventory, owner, this::addSlot);
         } else if (kind == Machine.BLOCK_CUTTER) {
@@ -92,6 +98,19 @@ final class MachineMenu extends AbstractContainerMenu {
         if (kind.electric() && !kind.specialFurnace() && !kind.heatPort()) {
             for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, (kind == Machine.CANNER ? 26 : 8) + 18 * i);
         }
+        if (kind.batch()) {
+            for (int i = 1; i < 9; i++) machineSlot(BatchCrafter.input(i), 8 + 18 * i, 84);
+            for (int i = 0; i < 9; i++) machineSlot(15 + i, 8 + 18 * i, 102);
+            for (int i = 0; i < 10; i++) {
+                int xGrid = i == 9 ? 94 : 30 + i % 3 * 18;
+                int yGrid = i == 9 ? 14 : 17 + i / 3 * 18;
+                addSlot(new Slot(batch.grid, i, xGrid, yGrid) {
+                    @Override public boolean mayPickup(Player player) { return false; }
+                    @Override public boolean mayPlace(ItemStack stack) { return false; }
+                    @Override public ItemStack remove(int count) { return ItemStack.EMPTY; }
+                });
+            }
+        }
         if (kind == Machine.BLOCK_CUTTER) machineSlot(7, 70, 34);
         if (kind == Machine.CANNER) machineSlot(7, 41, 17);
         if (kind == Machine.SOLID_CANNER) machineSlot(7, 67, 36);
@@ -128,6 +147,7 @@ final class MachineMenu extends AbstractContainerMenu {
                 return machine == Machine.ELECTRIC_HEAT_GENERATOR && index != 1 ? 1 : super.getMaxStackSize();
             }
             @Override public boolean mayPlace(ItemStack stack) {
+                if (batch != null && BatchCrafter.ingredient(index)) return batch.accepts(owner.level(), index, stack);
                 if (machine.canning() && (index == 0 || index == 7))
                     return Canning.accepts(mode(), index, stack, machineSlots.getItem(index == 0 ? 7 : 0));
                 return MachineEntity.accepts(owner.level(), machine, index, stack, Math.max(1, data.get(8)), mode());
@@ -154,7 +174,7 @@ final class MachineMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-        return !(slot instanceof ResultSlot) && super.canTakeItemForPickAll(stack, slot);
+        return !virtual(slot.index) && !(slot instanceof ResultSlot) && super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override public boolean clickMenuButton(Player player, int action) {
@@ -199,7 +219,23 @@ final class MachineMenu extends AbstractContainerMenu {
         return true;
     }
 
+    private boolean virtual(int index) {
+        return batch != null && index >= BatchCrafter.GHOST_START && index <= BatchCrafter.PREVIEW;
+    }
+
+    @Override public void clicked(int index, int button, ClickType type, Player player) {
+        if (!virtual(index)) {
+            super.clicked(index, button, type, player);
+            return;
+        }
+        if (index != BatchCrafter.PREVIEW && type == ClickType.PICKUP && (button == 0 || button == 1)) {
+            batch.grid.setItem(index - BatchCrafter.GHOST_START, getCarried().copyWithCount(1));
+            machineSlots.setChanged();
+        }
+    }
+
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        if (virtual(index)) return ItemStack.EMPTY;
         if (bench != null) return bench.shift(this, index, playerStart);
         var slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
@@ -207,6 +243,9 @@ final class MachineMenu extends AbstractContainerMenu {
         var copy = stack.copy();
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (batch != null) {
+            batch.balance(owner.level(), machineSlots, stack);
+            if (stack.getCount() == copy.getCount()) return ItemStack.EMPTY;
         } else if (machine.auxiliaryInput() || machine.specialFurnace() || machine.heatPort() || stack.is(Machine.INVERTER.get())) {
             for (int i = 0; i < playerStart && !stack.isEmpty(); i++)
                 if (slots.get(i).mayPlace(stack)) moveItemStackTo(stack, i, i + 1, false);

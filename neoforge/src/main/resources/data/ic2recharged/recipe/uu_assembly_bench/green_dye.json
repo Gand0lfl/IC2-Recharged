@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    " U ",
+    "UUU",
+    "U U"
+  ],
+  "result": {
+    "id": "minecraft:green_dye",
+    "count": 48
+  }
+}
