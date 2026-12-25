@@ -26,6 +26,14 @@ public final class BatteryItem extends Item {
         return spec.textureLevel(stored(stack)) / 4.0F;
     }
 
+    double chargeFromPad(ItemStack stack, double amount, int tier) {
+        if (tier < spec.tier() || stack.getCount() != 1) return 0;
+        double before = stored(stack);
+        double moved = Math.clamp(amount, 0, Math.max(0, spec.capacity() - before));
+        if (moved > 0) stack.set(IC2Port.EU.get(), before + moved);
+        return moved;
+    }
+
     public double transfer(ItemStack stack, double amount, int tier, boolean charge, boolean simulate) {
         if (!stack.is(this) || stack.getCount() != 1) return 0;
         double before = stored(stack);

@@ -2,6 +2,10 @@ package dev.ic2recharged;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -10,6 +14,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class MachineBlock extends AbstractFurnaceBlock {
+    private static final VoxelShape PAD = Block.box(0, 0, 0, 16, 15, 16);
     final Machine machine;
 
     MachineBlock(Machine machine) {
@@ -18,6 +23,22 @@ final class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected MapCodec<MachineBlock> codec() { return MapCodec.unit(this); }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return machine.pad ? PAD : super.getShape(state, level, pos, context);
+    }
+
+    @Override protected boolean isSignalSource(BlockState state) { return machine.storage(); }
+
+    @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be && be.emitting ? 15 : 0;
+    }
+
+    @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be)
+            return Math.min(15, (int) (15 * be.energy / machine.capacity));
+        return super.getAnalogOutputSignal(state, level, pos);
+    }
+
     @Override protected void openContainer(Level level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof MachineEntity be) player.openMenu(be);
     }
@@ -27,7 +48,7 @@ final class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide && machine.gridDevice()) return null;
+        if (level.isClientSide && (machine.gridDevice() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);

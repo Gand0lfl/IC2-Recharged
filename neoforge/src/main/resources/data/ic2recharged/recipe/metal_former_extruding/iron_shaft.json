@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "item": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "ic2recharged:iron_shaft",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:bronze_casing"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:tool_box"
+  }
+}

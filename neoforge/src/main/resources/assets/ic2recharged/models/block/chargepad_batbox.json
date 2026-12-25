@@ -1,12 +1,12 @@
 {
-  "parent": "minecraft:block/cube",
+  "parent": "ic2recharged:block/chargepad_base",
   "textures": {
-    "north": "ic2recharged:block/wiring/chargepad/chargepad_batbox_front",
-    "south": "ic2recharged:block/wiring/chargepad/chargepad_batbox_back",
-    "east": "ic2recharged:block/wiring/chargepad/chargepad_batbox_right",
-    "west": "ic2recharged:block/wiring/chargepad/chargepad_batbox_left",
-    "up": "ic2recharged:block/wiring/chargepad/chargepad_batbox_top",
+    "particle": "ic2recharged:block/wiring/chargepad/chargepad_batbox_left",
     "down": "ic2recharged:block/wiring/chargepad/chargepad_batbox_bottom",
-    "particle": "ic2recharged:block/wiring/chargepad/chargepad_batbox_right"
+    "up": "ic2recharged:block/wiring/chargepad/chargepad_batbox_top",
+    "north": "ic2recharged:block/wiring/chargepad/chargepad_batbox_front",
+    "east": "ic2recharged:block/wiring/chargepad/chargepad_batbox_left",
+    "south": "ic2recharged:block/wiring/chargepad/chargepad_batbox_back",
+    "west": "ic2recharged:block/wiring/chargepad/chargepad_batbox_right"
   }
 }

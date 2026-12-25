@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:ingots/tin"
+  },
+  "result": {
+    "id": "ic2recharged:tin_plate",
+    "count": 1
+  }
+}

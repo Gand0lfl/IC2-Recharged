@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:plates/iron"
+  },
+  "result": {
+    "id": "ic2recharged:iron_casing",
+    "count": 2
+  }
+}

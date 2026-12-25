@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:plates/tin"
+  },
+  "result": {
+    "id": "ic2recharged:tin_casing",
+    "count": 2
+  }
+}

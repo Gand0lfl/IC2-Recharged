@@ -2,7 +2,9 @@ package dev.ic2recharged;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -35,6 +37,13 @@ final class Materials {
 
     static void register(IEventBus bus) {
         MaterialList.blocks();
+        ITEMS.register("tool_box", () -> new Item(new Item.Properties().stacksTo(1)));
+        var fence = BLOCKS.register("iron_fence", () -> new FenceBlock(Properties.ofFullCopy(Blocks.IRON_BARS).strength(5, 10)) {
+            @Override public boolean connectsTo(BlockState state, boolean solid, Direction side) {
+                return state.getBlock() instanceof FenceBlock;
+            }
+        });
+        ITEMS.registerSimpleBlockItem(fence);
         ITEMS.registerSimpleBlockItem(LOG);
         ITEMS.registerSimpleBlockItem(LEAVES);
         ITEMS.registerSimpleBlockItem(SAPLING);

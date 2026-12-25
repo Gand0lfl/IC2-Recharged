@@ -137,7 +137,7 @@ final class EuGrid {
             int power = source.outputVoltage();
             int packets = source.machine.transformer && !source.stepUp() ? 4 : 1;
             if (source.machine.gridDevice()) packets = Math.min(packets, (int)Math.floor(source.energy / power));
-            tile.amount = tile.disabled ? 0 : Math.min(source.energy, power * packets);
+            tile.amount = tile.disabled || !source.sendingEnabled() ? 0 : Math.min(source.energy, power * packets);
             tile.packetCount = packets;
             if (tile.amount > 0) active = true;
         }

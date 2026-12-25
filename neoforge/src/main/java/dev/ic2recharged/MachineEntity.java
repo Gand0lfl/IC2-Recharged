@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,6 +27,10 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     private NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     double energy;
     private double experience;
+    int mode;
+    boolean emitting;
+    private boolean sending = true;
+    private int padTicker = -1;
     int progress, fuel, totalFuel;
     MachineRates rates;
     private int speed, storage, transformers;
@@ -67,11 +72,12 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 case 6 -> rates.capacity() >>> 16;
                 case 7 -> (int) energy >>> 16;
                 case 8 -> rates.tier();
+                case 9 -> mode;
                 default -> 0;
             };
         }
         public void set(int i, int value) {}
-        public int getCount() { return 9; }
+        public int getCount() { return 10; }
     };
 
     @Override public int getContainerSize() { return items.size(); }
@@ -86,6 +92,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
+        if (machine.modes() > 1) tag.putInt(machine.storage() ? "redstoneMode" : "mode", mode);
         tag.putDouble("Experience", experience);
         tag.putInt("Progress", progress);
         tag.putInt("Fuel", fuel);
@@ -99,6 +106,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         ContainerHelper.loadAllItems(tag, items, provider);
         refreshRates();
         energy = Math.max(0, tag.getDouble("EU"));
+        mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
         experience = tag.getDouble("Experience");
         progress = tag.getInt("Progress");
         fuel = tag.getInt("Fuel");
@@ -114,7 +122,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         setChanged();
     }
 
-    static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier) {
+    static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
         if (slot >= 3) return machine.electric() && MachineRates.upgrade(stack);
         if (slot == OUTPUT) return false;
@@ -131,7 +139,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             var probe = new SingleRecipeInput(stack.copyWithCount(64));
             var manager = level.getRecipeManager();
             return machine.type == null ? manager.getRecipeFor(RecipeType.SMELTING, probe, level).isPresent()
-                    : manager.getRecipeFor(machine.type.get(), probe, level).isPresent();
+                    : manager.getRecipeFor(machine.recipes(mode), probe, level).isPresent();
         }
         if (slot == POWER && !machine.electric())
             return !(machine == Machine.GENERATOR && stack.is(Items.LAVA_BUCKET))
@@ -140,7 +148,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 && battery.transfer(stack, 1, tier, machine == Machine.GENERATOR, true) > 0;
     }
 
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier()); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier(), mode); }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
         if (machine.electric()) return side == Direction.DOWN ? RESULT : PROCESS;
@@ -191,7 +199,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     private void ignite(int divisor) {
         var stack = getItem(POWER);
-        if (!accepts(level, machine, POWER, stack, rates.tier())) return;
+        if (!accepts(level, machine, POWER, stack, rates.tier(), mode)) return;
         int ticks = stack.getBurnTime(RecipeType.SMELTING) / (stack.is(Items.LAVA_BUCKET) ? 10 : divisor);
         if (ticks <= 0) return;
         var remainder = stack.getCraftingRemainingItem();
@@ -251,6 +259,35 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         return 0;
     }
 
+    void cycleMode(Player player) {
+        mode = (mode + 1) % machine.modes();
+        setChanged();
+        if (machine.storage()) player.displayClientMessage(Component.translatable(machine.modeKey(mode)), false);
+    }
+
+    boolean sendingEnabled() { return sending; }
+
+    // TileEntityElectricBlock.shouldEmitEnergy and shouldEmitRedstone.
+    private void updateRedstone(int output) {
+        boolean powered = level.hasNeighborSignal(worldPosition);
+        sending = switch (mode) {
+            case 5 -> !powered;
+            case 6 -> !powered || energy > machine.capacity - output * 20;
+            default -> true;
+        };
+        boolean signal = machine.pad ? getBlockState().getValue(MachineBlock.LIT) == (mode == 0) : switch (mode) {
+            case 1 -> energy >= machine.capacity - output * 20;
+            case 2 -> energy > output && energy < machine.capacity - output;
+            case 3 -> energy < machine.capacity - output;
+            case 4 -> energy < output;
+            default -> false;
+        };
+        if (emitting != signal) {
+            emitting = signal;
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        }
+    }
+
     private boolean tickGridDevice() {
         int voltage = Machine.voltage(machine.gridTier + (stepUp() ? 1 : 0));
         boolean chargingPlayer = false;
@@ -270,25 +307,24 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 }
             }
         }
-        if (machine.pad && level.getGameTime() % 4 == 0) {
-            var area = new AABB(worldPosition.above()).contract(0, 0.75, 0);
-            double remaining = Math.min(energy, voltage);
+        if (machine.storage()) updateRedstone(voltage);
+        if (machine.pad) {
+            if (padTicker < 0) padTicker = level.random.nextInt(2);
+            if (padTicker++ % 2 != 0) return getBlockState().getValue(MachineBlock.LIT);
+            var area = new AABB(worldPosition).contract(0, -0.9375, 0).expandTowards(0, 0.001, 0);
             for (var player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
-                if (player.isSpectator()) continue;
-                for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
-                    var item = player.getInventory().getItem(i);
-                    if (item.getItem() instanceof BatteryItem battery) {
-                        double supplied = battery.transfer(item, remaining, machine.gridTier, true, false);
-                        if (supplied <= 0) continue;
-                        remaining -= supplied;
-                        energy -= supplied;
-                        chargingPlayer = true;
-                        player.getInventory().setChanged();
+                if (player.isSpectator() || energy < 1) continue;
+                chargingPlayer = true;
+                var inventory = player.getInventory();
+                for (var group : java.util.List.of(inventory.armor, inventory.items)) {
+                    for (var item : group) {
+                        if (item.getItem() instanceof BatteryItem battery)
+                            energy -= battery.chargeFromPad(item, Math.min(energy, voltage * 2), machine.gridTier);
                     }
                 }
+                inventory.setChanged();
+                break;
             }
-        } else if (machine.pad) {
-            chargingPlayer = getBlockState().getValue(MachineBlock.LIT);
         }
         return machine.pad ? chargingPlayer : machine.transformer && stepUp();
     }
@@ -311,7 +347,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             var manager = world.getRecipeManager();
             holder = machine.type == null
                     ? manager.getRecipeFor(RecipeType.SMELTING, input, world).orElse(null)
-                    : manager.getRecipeFor(machine.type.get(), input, world).orElse(null);
+                    : manager.getRecipeFor(machine.recipes(mode), input, world).orElse(null);
         }
         var output = getItem(OUTPUT);
         var result = holder == null ? ItemStack.EMPTY : holder.value().assemble(input, world.registryAccess());

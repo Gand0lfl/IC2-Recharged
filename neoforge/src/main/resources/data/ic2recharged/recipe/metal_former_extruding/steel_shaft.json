@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "tag": "c:storage_blocks/steel"
+  },
+  "result": {
+    "id": "ic2recharged:steel_shaft",
+    "count": 1
+  }
+}

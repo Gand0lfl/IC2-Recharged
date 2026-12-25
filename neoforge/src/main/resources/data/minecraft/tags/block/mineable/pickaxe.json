@@ -32,6 +32,8 @@
     "ic2recharged:chargepad_batbox",
     "ic2recharged:chargepad_cesu",
     "ic2recharged:chargepad_mfe",
-    "ic2recharged:chargepad_mfsu"
+    "ic2recharged:chargepad_mfsu",
+    "ic2recharged:iron_fence",
+    "ic2recharged:metal_former"
   ]
 }

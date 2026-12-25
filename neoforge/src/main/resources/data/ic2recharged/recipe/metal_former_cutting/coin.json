@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_cutting",
+  "ingredient": {
+    "item": "ic2recharged:iron_casing"
+  },
+  "result": {
+    "id": "ic2recharged:coin",
+    "count": 1
+  }
+}

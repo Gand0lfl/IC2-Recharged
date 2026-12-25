@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "tag": "c:storage_blocks/bronze"
+  },
+  "result": {
+    "id": "ic2recharged:bronze_shaft",
+    "count": 1
+  }
+}

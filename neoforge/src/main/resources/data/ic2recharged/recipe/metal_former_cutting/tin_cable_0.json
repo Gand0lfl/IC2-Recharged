@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_cutting",
+  "ingredient": {
+    "tag": "c:plates/tin"
+  },
+  "result": {
+    "id": "ic2recharged:tin_cable_0",
+    "count": 3
+  }
+}

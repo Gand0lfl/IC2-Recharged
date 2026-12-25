@@ -18,6 +18,22 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final ResourceLocation COMMON =
             ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "textures/gui/common.png");
+    private static final ResourceLocation STORAGE = background("guielectricblock");
+    private static final ResourceLocation PAD = background("guichargepadblock");
+    private static final ResourceLocation FORMER = background("guimetalformer");
+    private static ResourceLocation background(String id) {
+        return ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "textures/gui/" + id + ".png");
+    }
+    private final ItemStack redstone = new ItemStack(Items.REDSTONE);
+    private final ItemStack[] formingIcons = {icon("copper_cable_0"), icon("forge_hammer"), icon("cutter")};
+    private Button modeButton;
+    private int shownMode = -1;
+
+    private static ItemStack icon(String id) {
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, id)));
+    }
+
     private final ItemStack bottle = new ItemStack(Items.EXPERIENCE_BOTTLE);
 
     @SubscribeEvent
@@ -27,12 +43,20 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     MachineScreen(MachineMenu menu, Inventory player, Component title) {
         super(menu, player, title);
+        imageHeight = menu.kind().screenHeight();
     }
 
     @Override protected void init() {
         super.init();
         titleLabelX = (imageWidth - font.width(title)) / 2;
-        inventoryLabelY = 73;
+        inventoryLabelY = imageHeight - 93;
+        if (menu.kind().modes() > 1) {
+            boolean storage = menu.kind().storage();
+            modeButton = addRenderableWidget(Button.builder(Component.empty(), button ->
+                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0))
+                    .bounds(leftPos + (storage ? 152 : 65), topPos + (storage ? 4 : 53), 20, 20).build());
+            shownMode = -1;
+        }
         if (menu.furnace()) {
             addRenderableWidget(Button.builder(Component.empty(), button ->
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0))
@@ -66,9 +90,25 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     @Override protected void renderBg(GuiGraphics g, float delta, int mouseX, int mouseY) {
-        panel(g);
         var kind = menu.kind();
         double charge = Math.clamp((double) menu.energy() / Math.max(1, menu.capacity()), 0, 1);
+        if (kind.storage()) {
+            g.blit(kind.pad ? PAD : STORAGE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+            part(g, 75, 27, 128, 0, 32, 32);
+            part(g, 79, 38, 132, 43, (int) Math.round(24 * charge), 9);
+            return;
+        }
+        if (kind == Machine.METAL_FORMER) {
+            g.blit(FORMER, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+            part(g, 16, 36, 96, 64, 16, 16);
+            int h = (int) Math.round(13 * charge);
+            part(g, 20, 50 - h, 116, 78 - h, 7, h);
+            part(g, 44, 36, 192, 0, 64, 16);
+            float progress = Math.clamp((float) menu.data.get(2) / Math.max(1, menu.data.get(4)), 0, 1);
+            part(g, 52, 39, 200, 19, Math.round(46 * progress), 9);
+            return;
+        }
+        panel(g);
         if (kind.gridDevice()) {
             part(g, 96, 28, 128, 0, 32, 32);
             part(g, 100, 39, 132, 43, (int) Math.round(24 * charge), 9);
@@ -102,12 +142,50 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        var kind = menu.kind();
+        if (kind == Machine.METAL_FORMER) {
+            float scale = Math.min(1F, 140F / Math.max(1, font.width(title)));
+            g.pose().pushPose();
+            g.pose().translate(78, 6, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
+            g.pose().popPose();
+            g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+            return;
+        }
+        if (!kind.storage()) {
+            super.renderLabels(g, mouseX, mouseY);
+            return;
+        }
+        int ink = 0x404040;
+        g.drawString(font, title, Math.min(titleLabelX, 149 - font.width(title)), titleLabelY, ink, false);
+        g.drawString(font, Component.translatable("gui.ic2recharged.level"), 79, 25, ink, false);
+        g.drawString(font, " " + Math.min(menu.energy(), menu.capacity()), 110, 35, ink, false);
+        g.drawString(font, "/" + menu.capacity(), 110, 45, ink, false);
+        if (!kind.pad) {
+            var output = Component.translatable("gui.ic2recharged.output", Machine.voltage(kind.gridTier));
+            g.drawString(font, output, Math.min(85, 171 - font.width(output)), 60, ink, false);
+            g.drawString(font, Component.translatable("gui.ic2recharged.armor"), 8, 73, ink, false);
+            g.drawString(font, playerInventoryTitle, 8, inventoryLabelY, ink, false);
+        }
+    }
+
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        if (modeButton != null && shownMode != menu.mode()) {
+            shownMode = menu.mode();
+            var label = Component.translatable(menu.kind().modeKey(shownMode));
+            modeButton.setTooltip(Tooltip.create(label));
+        }
         super.render(g, mouseX, mouseY, delta);
+        if (modeButton != null) {
+            var icon = menu.kind().storage() ? redstone : formingIcons[shownMode];
+            g.renderItem(icon, modeButton.getX() + 2, modeButton.getY() + 2);
+        }
         if (menu.furnace()) g.renderItem(bottle, leftPos + 8, topPos + 52);
         renderTooltip(g, mouseX, mouseY);
-        if ((menu.kind().electric() && isHovering(55, 36, 16, 16, mouseX, mouseY))
-                || (menu.kind().twoSlots() && isHovering(96, 28, 32, 32, mouseX, mouseY)))
+        if ((menu.kind().electric() && isHovering(menu.kind() == Machine.METAL_FORMER ? 16 : 55, 36, 16, 16, mouseX, mouseY))
+                || (menu.kind().twoSlots() && isHovering(menu.kind().storage() ? 75 : 96, menu.kind().storage() ? 27 : 28, 32, 32, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.energy() + " / " + menu.capacity() + " EU"), mouseX, mouseY);
     }
 }

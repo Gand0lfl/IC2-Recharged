@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.*;
 
 enum Machine {
     IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
-    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2),
+    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2), METAL_FORMER(200, 10),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -50,6 +50,13 @@ enum Machine {
         ticks = rate = 0;
     }
 
+    boolean storage() { return gridDevice() && !transformer; }
+    int modes() { return this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
+    String modeKey(int mode) {
+        return "gui.ic2recharged." + (this == METAL_FORMER ? "forming" : pad ? "pad" : "storage") + "." + mode;
+    }
+    int screenHeight() { return pad ? 161 : storage() ? 196 : 166; }
+
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
     boolean ports(BlockState state, Direction side) {
@@ -77,13 +84,27 @@ enum Machine {
             ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineEntity::new,
                     BLOCKS.getEntries().stream().map(h -> h.get()).toArray(Block[]::new)).build(null));
 
+    private static final java.util.List<DeferredHolder<RecipeType<?>, RecipeType<MachineRecipe>>> FORMING = new java.util.ArrayList<>();
+
+    RecipeType<MachineRecipe> recipes(int mode) {
+        return this == METAL_FORMER ? FORMING.get(mode).get() : type.get();
+    }
+
     static void register(IEventBus bus) {
         for (var machine : values()) {
             machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
             machine.block = BLOCKS.register(machine.id, () -> new MachineBlock(machine));
             ITEMS.registerSimpleBlockItem(machine.block);
-            if (machine.electric() && machine != ELECTRIC_FURNACE) {
+            if (machine == METAL_FORMER) {
+                for (String operation : new String[]{"extruding", "rolling", "cutting"}) {
+                    String name = machine.id + "_" + operation;
+                    int mode = FORMING.size();
+                    FORMING.add(TYPES.register(name, key -> RecipeType.simple(key)));
+                    SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
+                }
+                machine.type = FORMING.getFirst();
+            } else if (machine.electric() && machine != ELECTRIC_FURNACE) {
                 machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
                 machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
             }

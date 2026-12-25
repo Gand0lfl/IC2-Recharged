@@ -13,10 +13,13 @@ import net.minecraft.world.level.Level;
 final class MachineRecipe extends SingleItemRecipe {
     final int count;
 
-    MachineRecipe(Machine machine, Ingredient input, int count, ItemStack result) {
-        super(machine.type.get(), machine.serializer.get(), "", input, result);
+    MachineRecipe(Machine machine, Serializer serializer, int mode, Ingredient input, int count, ItemStack result) {
+        super(machine.recipes(mode), serializer, "", input, result);
         this.count = count;
     }
+
+    // These recipes are consumed by the machine, outside the vanilla crafting book.
+    @Override public boolean isSpecial() { return true; }
 
     @Override public boolean matches(SingleRecipeInput input, Level level) {
         return input.item().getCount() >= count && ingredient.test(input.item());
@@ -26,17 +29,19 @@ final class MachineRecipe extends SingleItemRecipe {
         private final MapCodec<MachineRecipe> codec;
         private final StreamCodec<RegistryFriendlyByteBuf, MachineRecipe> stream;
 
-        Serializer(Machine machine) {
+        Serializer(Machine machine) { this(machine, 0); }
+
+        Serializer(Machine machine, int mode) {
             codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(r -> r.ingredient),
                     Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(r -> r.count),
                     ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.result)
-            ).apply(instance, (input, count, result) -> new MachineRecipe(machine, input, count, result)));
+            ).apply(instance, (input, count, result) -> new MachineRecipe(machine, this, mode, input, count, result)));
             stream = StreamCodec.composite(
                     Ingredient.CONTENTS_STREAM_CODEC, r -> r.ingredient,
                     ByteBufCodecs.VAR_INT, r -> r.count,
                     ItemStack.STREAM_CODEC, r -> r.result,
-                    (input, count, result) -> new MachineRecipe(machine, input, count, result));
+                    (input, count, result) -> new MachineRecipe(machine, this, mode, input, count, result));
         }
 
         public MapCodec<MachineRecipe> codec() { return codec; }

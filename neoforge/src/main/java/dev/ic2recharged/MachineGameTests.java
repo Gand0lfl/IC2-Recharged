@@ -182,4 +182,103 @@ public class MachineGameTests {
         test.assertTrue(iron.getItem(2).is(item("tin_ingot").getItem()) && iron.fuel == 1440, "Iron furnace");
         test.succeed();
     }
+
+    @GameTest(template = "grove")
+    public static void metalFormerModes(GameTestHelper test) {
+        var world = test.getLevel();
+        var former = place(test, Machine.METAL_FORMER, 4);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(former.getBlockPos().getCenter());
+        var menu = (MachineMenu) former.createMenu(1, player.getInventory());
+        test.assertTrue(menu.getSlot(0).x == 17 && menu.getSlot(1).x == 17 && menu.mode() == 0, "Former layout");
+        int[] counts = {10, 14, 5};
+        var outputs = new String[]{"copper_cable_0", "copper_plate", "copper_cable_0"};
+        for (int mode = 0; mode < 3; mode++) {
+            var recipes = world.getRecipeManager().getAllRecipesFor(Machine.METAL_FORMER.recipes(mode));
+            test.assertTrue(recipes.size() == counts[mode], "Recipe count in mode " + mode);
+            var input = mode == 2 ? item("copper_plate") : new ItemStack(Items.COPPER_INGOT);
+            test.assertTrue(menu.getSlot(0).mayPlace(input) && former.canPlaceItem(0, input), "Mode input filter");
+            test.assertTrue(menu.getSlot(0).mayPlace(new ItemStack(Items.COPPER_INGOT)) == (mode != 2), "Cutting filter");
+            former.setItem(0, input);
+            former.energy = 2000;
+            run(199, former);
+            test.assertTrue(former.energy == 10 && former.getItem(2).isEmpty(), "Former time or cost");
+            var tag = former.saveWithoutMetadata(world.registryAccess());
+            former.mode = 0;
+            former.loadWithComponents(tag, world.registryAccess());
+            test.assertTrue(menu.mode() == mode && former.progress == 199, "Former mode after reload");
+            run(1, former);
+            var output = former.removeItem(2, 64);
+            test.assertTrue(former.energy == 0 && output.is(item(outputs[mode]).getItem())
+                    && output.getCount() == new int[]{3, 1, 2}[mode], "Copper output in mode " + mode);
+            test.assertTrue(menu.clickMenuButton(player, 0), "Cannot switch mode");
+        }
+        test.assertTrue(menu.mode() == 0, "Former mode wrap");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void storageControls(GameTestHelper test) {
+        var world = test.getLevel();
+        var box = place(test, Machine.MFSU, 4);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(box.getBlockPos().getCenter());
+        var menu = (MachineMenu) box.createMenu(1, player.getInventory());
+        box.energy = 40_000_000;
+        test.assertTrue(menu.energy() == 40_000_000 && menu.capacity() == menu.energy(), "MFSU 32-bit display");
+        test.assertTrue(menu.slots.size() == 42 && menu.getSlot(6).y == 114, "Storage layout");
+        test.assertTrue(menu.getSlot(2).mayPlace(new ItemStack(Items.IRON_BOOTS))
+                && !menu.getSlot(2).mayPlace(new ItemStack(Items.IRON_HELMET)), "Armor filter");
+        test.assertTrue(!menu.clickMenuButton(player, 1), "Invalid action");
+        double[] samples = {40_000_000, 40_000_000 - 2048 * 20, 2049, 0, 2047};
+        for (int mode = 0; mode < samples.length; mode++) {
+            box.energy = samples[mode];
+            run(1, box);
+            test.assertTrue(box.emitting == (mode != 0), "Storage signal " + mode);
+            test.assertTrue(menu.clickMenuButton(player, 0), "Mode change " + mode);
+        }
+        world.setBlockAndUpdate(box.getBlockPos().above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+        box.energy = 40_000_000;
+        run(1, box);
+        test.assertTrue(!box.sendingEnabled(), "Redstone inhibition");
+        menu.clickMenuButton(player, 0);
+        box.energy -= 2048 * 20;
+        run(1, box);
+        test.assertTrue(!box.sendingEnabled(), "Strict surplus threshold");
+        box.energy++;
+        run(1, box);
+        test.assertTrue(box.sendingEnabled(), "Surplus output");
+        var tag = box.saveWithoutMetadata(world.registryAccess());
+        menu.clickMenuButton(player, 0);
+        test.assertTrue(menu.mode() == 0, "Storage mode wrap");
+        box.loadWithComponents(tag, world.registryAccess());
+        test.assertTrue(menu.mode() == 6, "Storage mode after reload");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void padControls(GameTestHelper test) {
+        var world = test.getLevel();
+        var pad = place(test, Machine.CHARGEPAD_MFSU, 4);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pad.getBlockPos().getCenter());
+        var menu = (MachineMenu) pad.createMenu(1, player.getInventory());
+        test.assertTrue(menu.slots.size() == 38 && menu.getSlot(2).y == 79, "Charging pad inventory");
+        var cell = item("re_battery");
+        var standing = test.makeMockServerPlayerInLevel();
+        standing.setPos(pad.getBlockPos().getCenter().add(0, 0.4375, 0));
+        standing.getInventory().setItem(0, cell);
+        pad.energy = 4096;
+        run(2, pad);
+        test.assertTrue(cell.getOrDefault(IC2Port.EU.get(), 0.0) == 4096 && pad.energy == 0, "Charging pad rate");
+        standing.discard();
+        run(3, pad);
+        test.assertTrue(!pad.emitting, "Inactive pad signal");
+        menu.clickMenuButton(player, 0);
+        run(1, pad);
+        test.assertTrue(menu.mode() == 1 && pad.emitting, "Inverted pad signal");
+        menu.clickMenuButton(player, 0);
+        test.assertTrue(menu.mode() == 0, "Pad mode wrap");
+        test.succeed();
+    }
 }
