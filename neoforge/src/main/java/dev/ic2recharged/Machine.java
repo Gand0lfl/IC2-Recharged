@@ -44,7 +44,7 @@ enum Machine {
 
     Machine(int tier, int capacity, boolean transformer, boolean pad) {
         this.gridTier = tier;
-        this.capacity = capacity;
+        this.capacity = transformer ? voltage(tier) * 8 : capacity;
         this.transformer = transformer;
         this.pad = pad;
         ticks = rate = 0;
@@ -56,7 +56,7 @@ enum Machine {
         return this != IRON_FURNACE && !(pad && side == Direction.UP);
     }
 
-    static int voltage(int tier) { return 32 << (2 * Math.clamp(tier - 1, 0, 4)); }
+    static int voltage(int tier) { return 8 << (2 * Math.clamp(tier, 0, 13)); }
 
     boolean electric() { return ticks > 0 && rate > 0; }
 

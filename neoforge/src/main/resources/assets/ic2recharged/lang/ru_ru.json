@@ -1,4 +1,10 @@
 {
+  "death.attack.ic2recharged.electricity": "%1$s был убит током",
+  "death.attack.ic2recharged.electricity.player": "%1$s был убит током",
+  "ic2recharged.configuration.misc": "Энергосеть",
+  "ic2recharged.configuration.roundEnetLoss": "Округлять потери энергии вниз",
+  "ic2recharged.configuration.enableEnetExplosions": "Взрывы механизмов",
+  "ic2recharged.configuration.enableEnetCableMeltdown": "Плавление кабелей, удары током и перегрузки",
   "item.ic2recharged.re_battery": "Аккумулятор",
   "item.ic2recharged.advanced_re_battery": "Улучшенный аккумулятор",
   "item.ic2recharged.energy_crystal": "Энергетический кристалл",

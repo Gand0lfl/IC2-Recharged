@@ -33,8 +33,16 @@ final class MachineBlock extends AbstractFurnaceBlock {
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);
     }
 
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this) || old.getValue(FACING) != state.getValue(FACING)
+                || machine.transformer && old.getValue(LIT) != state.getValue(LIT))
+            EuGrid.invalidateNetwork(level, pos);
+    }
+
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity be) {
+            EuGrid.invalidateNetwork(level, pos);
             Containers.dropContents(level, pos, be);
             level.updateNeighbourForOutputSignal(pos, this);
         }

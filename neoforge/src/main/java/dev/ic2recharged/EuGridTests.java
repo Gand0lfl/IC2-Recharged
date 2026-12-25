@@ -49,11 +49,12 @@ public class EuGridTests {
         wire(test, "copper_cable_0", 4, 4, 0);
         wire(test, "copper_cable_0", 4, 5, 0);
         gen.energy = 32;
-        EuGrid.send(gen, 32);
-        eu(test, left, 15.4);
-        eu(test, right, 15.4);
-        eu(test, gen, 0);
-        test.succeed();
+        test.runAfterDelay(6, () -> {
+            test.assertTrue(left.energy + right.energy == 32 && left.energy * right.energy == 0,
+                    "The first demanding branch consumes the packet");
+            eu(test, gen, 0);
+            test.succeed();
+        });
     }
 
     @GameTest(template = "grove")
@@ -63,38 +64,117 @@ public class EuGridTests {
         wire(test, "copper_cable_1", 3, 4, 4);
         var middle = wire(test, "copper_cable_1", 4, 4, 6);
         gen.energy = 32;
-        EuGrid.send(gen, 32);
-        eu(test, gen, 32);
-        eu(test, consumer, 0);
-        wire(test, "copper_cable_1", 4, 4, 4);
-        EuGrid.send(gen, 32);
-        eu(test, consumer, 31.6);
-        test.getLevel().setBlockAndUpdate(middle, Blocks.AIR.defaultBlockState());
-        gen.energy = 32;
-        EuGrid.send(gen, 32);
-        eu(test, consumer, 31.6);
-        eu(test, gen, 32);
-        test.succeed();
+        test.runAfterDelay(6, () -> {
+            eu(test, consumer, 0);
+            wire(test, "copper_cable_1", 4, 4, 4);
+        });
+        test.runAfterDelay(12, () -> {
+            eu(test, consumer, 32);
+            test.getLevel().removeBlock(middle, false);
+            gen.energy = 32;
+        });
+        test.runAfterDelay(18, () -> {
+            eu(test, consumer, 32);
+            eu(test, gen, 32);
+            test.succeed();
+        });
     }
 
     @GameTest(template = "grove")
-    public static void transformerAndOverload(GameTestHelper test) {
-        var cesu = machine(test, Machine.CESU, 2, 4, Direction.EAST);
-        var transformer = machine(test, Machine.LV_TRANSFORMER, 4, 4, Direction.WEST);
-        var mill = machine(test, Machine.MACERATOR, 6, 4, Direction.NORTH);
-        wire(test, "tin_cable_0", 3, 4, 0);
-        wire(test, "tin_cable_0", 5, 4, 0);
-        cesu.energy = 128;
-        EuGrid.send(cesu, 128);
-        eu(test, cesu, 128);
-        eu(test, transformer, 0);
-        wire(test, "copper_cable_0", 3, 4, 0);
-        EuGrid.send(cesu, 128);
-        eu(test, transformer, 127.8);
-        EuGrid.send(transformer, 32);
-        eu(test, mill, 31.8);
-        eu(test, transformer, 95.8);
-        test.succeed();
+    public static void mfsuFurnace(GameTestHelper test) {
+        var source = machine(test, Machine.MFSU, 3, 4, Direction.EAST);
+        var furnace = machine(test, Machine.ELECTRIC_FURNACE, 4, 4, Direction.NORTH);
+        source.energy = 2047;
+        test.runAfterDelay(6, () -> {
+            eu(test, furnace, 0);
+            source.energy = 2048;
+        });
+        test.runAfterDelay(10, () -> {
+            test.assertTrue(test.getLevel().isEmptyBlock(furnace.getBlockPos()), "Overloaded furnace survived");
+            eu(test, source, 1448);
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
+    public static void smallDemandAndUpgrades(GameTestHelper test) {
+        var source = machine(test, Machine.MFSU, 2, 4, Direction.EAST);
+        var furnace = machine(test, Machine.ELECTRIC_FURNACE, 3, 4, Direction.NORTH);
+        source.energy = 4096;
+        furnace.energy = 568;
+        test.runAfterDelay(6, () -> {
+            eu(test, furnace, 600);
+            test.assertTrue(!furnace.isRemoved(), "32 EU should be safe");
+            furnace.setItem(3, new ItemStack(Machine.TRANSFORMER.get(), 3));
+            furnace.energy = 0;
+        });
+        test.runAfterDelay(10, () -> {
+            eu(test, furnace, 600);
+            eu(test, source, 3464);
+            test.assertTrue(!furnace.isRemoved(), "Upgraded furnace exploded");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
+    public static void conductorMeltsFirst(GameTestHelper test) {
+        var source = machine(test, Machine.MFSU, 2, 4, Direction.EAST);
+        var cable = wire(test, "copper_cable_1", 3, 4, 0);
+        var furnace = machine(test, Machine.ELECTRIC_FURNACE, 4, 4, Direction.NORTH);
+        source.energy = 2048;
+        test.runAfterDelay(6, () -> {
+            eu(test, furnace, 600);
+            test.assertTrue(!furnace.isRemoved() && test.getLevel().isEmptyBlock(cable), "Expected melted copper only");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
+    public static void transformerAndLoss(GameTestHelper test) {
+        var transformer = machine(test, Machine.LV_TRANSFORMER, 1, 4, Direction.WEST);
+        for (int x = 2; x < 7; x++) wire(test, "tin_cable_1", x, 4, 0);
+        var mill = machine(test, Machine.MACERATOR, 7, 4, Direction.NORTH);
+        transformer.energy = 256;
+        test.runAfterDelay(7, () -> {
+            eu(test, transformer, 0);
+            eu(test, mill, 248);
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
+    public static void glassCarriesOverload(GameTestHelper test) {
+        var source = machine(test, Machine.MFSU, 2, 4, Direction.EAST);
+        var wire = wire(test, "glass_cable", 3, 4, 0);
+        var furnace = machine(test, Machine.ELECTRIC_FURNACE, 4, 4, Direction.NORTH);
+        source.energy = 2048;
+        test.runAfterDelay(6, () -> {
+            test.assertTrue(test.getLevel().isEmptyBlock(furnace.getBlockPos()), "Glass did not conduct the overload");
+            test.assertTrue(test.getLevel().getBlockState(wire).getBlock() instanceof CableBlock, "Glass melted");
+            eu(test, source, 1448);
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
+    public static void shockPerPath(GameTestHelper test) {
+        var source = machine(test, Machine.CESU, 2, 4, Direction.EAST);
+        var wire = wire(test, "copper_cable_0", 3, 4, 0);
+        wire(test, "copper_cable_0", 4, 4, 0);
+        var sink = machine(test, Machine.MFSU, 5, 4, Direction.EAST);
+        var world = test.getLevel();
+        var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(world);
+        golem.setNoGravity(true);
+        golem.setNoAi(true);
+        golem.setPos(wire.getCenter().add(0.5, 0.6, 0));
+        world.addFreshEntity(golem);
+        source.energy = 128;
+        test.runAfterDelay(6, () -> {
+            eu(test, sink, 128);
+            test.assertTrue(golem.getHealth() == 98, "Two bare wires on one path must cause a single 2 HP shock");
+            golem.discard();
+            test.succeed();
+        });
     }
 
     @GameTest(template = "grove")
@@ -123,42 +203,39 @@ public class EuGridTests {
         var world = test.getLevel();
         world.setBlockAndUpdate(transformer.getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
         gen.energy = 32;
-        EuGrid.send(gen, 32);
-        eu(test, transformer, 32);
-        transformer.energy = 127;
-        MachineEntity.tick(world, transformer.getBlockPos(), transformer.getBlockState(), transformer);
-        eu(test, store, 0);
-        gen.energy = 32;
-        EuGrid.send(gen, 32);
-        MachineEntity.tick(world, transformer.getBlockPos(), transformer.getBlockState(), transformer);
-        eu(test, store, 127.8);
-        eu(test, transformer, 0);
-        var tag = store.saveWithoutMetadata(world.registryAccess());
-        store.energy = 0;
-        store.loadWithComponents(tag, world.registryAccess());
-        eu(test, store, 127.8);
-        test.succeed();
+        test.runAfterDelay(6, () -> {
+            eu(test, transformer, 32);
+            eu(test, store, 0);
+            transformer.energy = 128;
+        });
+        test.runAfterDelay(10, () -> {
+            eu(test, transformer, 0);
+            var tag = store.saveWithoutMetadata(world.registryAccess());
+            store.energy = 0;
+            store.loadWithComponents(tag, world.registryAccess());
+            eu(test, store, 128);
+            test.succeed();
+        });
     }
 
     @GameTest(template = "grove")
     public static void storageAndRedstone(GameTestHelper test) {
-        var gen = machine(test, Machine.GENERATOR, 2, 4, Direction.NORTH);
-        var box = machine(test, Machine.BATBOX, 4, 4, Direction.EAST);
-        var consumer = machine(test, Machine.MACERATOR, 6, 4, Direction.NORTH);
+        var box = machine(test, Machine.BATBOX, 2, 4, Direction.EAST);
+        var consumer = machine(test, Machine.MFSU, 6, 4, Direction.EAST);
         var detector = wire(test, "detector_cable", 3, 4, 0);
         var splitter = wire(test, "splitter_cable", 5, 4, 0);
-        gen.energy = 32;
-        EuGrid.send(gen, 32);
-        eu(test, box, 31.5);
+        wire(test, "copper_cable_1", 4, 4, 0);
         var world = test.getLevel();
-        test.assertTrue(world.getBlockState(detector).getValue(CableBlock.POWERED), "No detector pulse");
         world.setBlockAndUpdate(splitter.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
-        EuGrid.send(box, 32);
-        eu(test, consumer, 0);
-        world.setBlockAndUpdate(splitter.above(), Blocks.AIR.defaultBlockState());
-        EuGrid.send(box, 32);
-        eu(test, consumer, 31);
-        eu(test, box, 0);
-        test.succeed();
+        box.energy = 1600;
+        test.runAfterDelay(6, () -> {
+            eu(test, consumer, 0);
+            world.removeBlock(splitter.above(), false);
+        });
+        test.runAfterDelay(42, () -> {
+            test.assertTrue(world.getBlockState(detector).getValue(CableBlock.POWERED), "No detector signal");
+            test.assertTrue(consumer.energy > 0, "Disconnected splitter");
+            test.succeed();
+        });
     }
 }

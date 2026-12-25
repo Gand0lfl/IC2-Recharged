@@ -5,10 +5,13 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,19 +40,21 @@ class CableBlock extends Block {
     final int limit;
     final double loss;
     final String family;
-    private final boolean paintable;
-    private static final VoxelShape CENTER = box(6, 6, 6, 10, 10, 10);
-    private static final VoxelShape[] ARM_SHAPES = {
-            box(6,0,6,10,6,10), box(6,10,6,10,16,10), box(6,6,0,10,10,6),
-            box(6,6,10,10,10,16), box(0,6,6,6,10,10), box(10,6,6,16,10,10)
-    };
+    final int insulation;
+    final CableGeometry geometry;
 
-    private CableBlock(String family, int limit, double loss, boolean paintable) {
-        super(Properties.of().strength(0.3F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY));
+    private CableBlock(String family, int limit, double loss, int insulation) {
+        super(Properties.of().strength(0.5F, 5F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY));
         this.family = family;
         this.limit = limit;
         this.loss = loss;
-        this.paintable = paintable;
+        this.insulation = insulation;
+        this.geometry = new CableGeometry(family, insulation);
+        var state = defaultBlockState();
+        for (var arm : ARMS.values()) state = state.setValue(arm, false);
+        if (state.hasProperty(COLOR)) state = state.setValue(COLOR, 0);
+        if (state.hasProperty(POWERED)) state = state.setValue(POWERED, false);
+        registerDefaultState(state);
     }
 
     static void register(IEventBus bus) {
@@ -57,23 +62,23 @@ class CableBlock extends Block {
         series("copper", 2, 128, 0.20);
         series("gold", 3, 512, 0.40);
         series("iron", 4, 2048, 0.80);
-        register("glass_cable", "glass", 8192, 0.025);
-        register("detector_cable", "detector", 8192, 0.50);
-        register("splitter_cable", "splitter", 8192, 0.50);
+        register("glass_cable", "glass", 8192, 0.025, 0);
+        register("detector_cable", "detector", 8192, 0.50, 0);
+        register("splitter_cable", "splitter", 8192, 0.50, 0);
         BLOCKS.register(bus);
         ITEMS.register(bus);
     }
 
     private static void series(String metal, int count, int limit, double loss) {
-        for (int i = 0; i < count; i++) register(metal + "_cable_" + i, metal, limit, loss);
+        for (int i = 0; i < count; i++) register(metal + "_cable_" + i, metal, limit, loss, i);
     }
 
-    private static void register(String id, String family, int limit, double loss) {
-        boolean paintable = family.equals("glass") || id.matches(".+_cable_[123]");
+    private static void register(String id, String family, int limit, double loss, int insulation) {
         var block = BLOCKS.register(id, () -> {
-            if (paintable) return new Paintable(family, limit, loss);
+            if (insulation > 0 || family.equals("glass")) return new Paintable(family, limit, loss, insulation);
             if (family.equals("detector")) return new Detector();
-            return new CableBlock(family, limit, loss, false);
+            if (family.equals("splitter")) return new Splitter();
+            return new CableBlock(family, limit, loss, insulation);
         });
         ITEMS.registerSimpleBlockItem(block);
     }
@@ -82,8 +87,8 @@ class CableBlock extends Block {
         ITEMS.getEntries().forEach(item -> output.accept(item.get()));
     }
 
-    static Block[] registeredBlocks() {
-        return BLOCKS.getEntries().stream().map(entry -> entry.get()).toArray(Block[]::new);
+    static CableBlock[] registeredBlocks() {
+        return BLOCKS.getEntries().stream().map(entry -> (CableBlock) entry.get()).toArray(CableBlock[]::new);
     }
 
     static boolean loaded(LevelReader world, BlockPos pos) {
@@ -95,7 +100,7 @@ class CableBlock extends Block {
     }
 
     private static final class Paintable extends CableBlock {
-        Paintable(String family, int limit, double loss) { super(family, limit, loss, true); }
+        Paintable(String family, int limit, double loss, int insulation) { super(family, limit, loss, insulation); }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
             super.createBlockStateDefinition(builder);
@@ -104,7 +109,7 @@ class CableBlock extends Block {
     }
 
     private static final class Detector extends CableBlock {
-        Detector() { super("detector", 8192, 0.50, false); }
+        Detector() { super("detector", 8192, 0.50, 0); }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
             super.createBlockStateDefinition(builder);
@@ -112,10 +117,33 @@ class CableBlock extends Block {
         }
     }
 
+    private static final class Splitter extends CableBlock {
+        Splitter() { super("splitter", 8192, 0.50, 0); }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(POWERED);
+        }
+
+        @Override protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block neighbor,
+                BlockPos neighborPos, boolean moving) {
+            super.neighborChanged(state, world, pos, neighbor, neighborPos, moving);
+            if (!world.isClientSide && state.getValue(POWERED) != world.hasNeighborSignal(pos)) {
+                world.setBlock(pos, state.cycle(POWERED), UPDATE_ALL);
+                EuGrid.invalidateNetwork(world, pos);
+            }
+        }
+    }
+
+    static DyeColor color(BlockState state) {
+        int index = state.getOptionalValue(COLOR).orElse(0);
+        return index == 0 ? DyeColor.BLACK : DyeColor.byId(index - 1);
+    }
+
     static boolean colorsConnect(BlockState first, BlockState second) {
-        int color = first.getOptionalValue(COLOR).orElse(0);
-        int other = second.getOptionalValue(COLOR).orElse(0);
-        return color == 0 || other == 0 || color == other;
+        var color = color(first);
+        var other = color(second);
+        return color == DyeColor.BLACK || other == DyeColor.BLACK || color == other;
     }
 
     private boolean connected(BlockState own, LevelReader world, BlockPos pos, Direction side) {
@@ -126,12 +154,28 @@ class CableBlock extends Block {
         return state.getBlock() instanceof MachineBlock block && block.machine.ports(state, side.getOpposite());
     }
 
-    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var state = defaultBlockState();
+    private BlockState refreshConnections(BlockState state, Level world, BlockPos pos) {
         for (var entry : ARMS.entrySet()) {
-            state = state.setValue(entry.getValue(), connected(state, context.getLevel(), context.getClickedPos(), entry.getKey()));
+            state = state.setValue(entry.getValue(), connected(state, world, pos, entry.getKey()));
         }
-        return state;
+        return this instanceof Splitter ? state.setValue(POWERED, world.hasNeighborSignal(pos)) : state;
+    }
+
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return refreshConnections(defaultBlockState(), context.getLevel(), context.getClickedPos());
+    }
+
+    @Override protected void onPlace(BlockState state, Level world, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, world, pos, old, moving);
+        if (world.isClientSide || old.is(this) && color(old) == color(state)) return;
+        var connected = refreshConnections(state, world, pos);
+        if (state != connected) world.setBlock(pos, connected, UPDATE_ALL);
+        EuGrid.invalidateNetwork(world, pos);
+    }
+
+    @Override protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState next, boolean moving) {
+        super.onRemove(state, world, pos, next, moving);
+        if (!world.isClientSide && !next.is(this)) EuGrid.invalidateNetwork(world, pos);
     }
 
     @Override protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor world,
@@ -141,44 +185,61 @@ class CableBlock extends Block {
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!paintable || !(stack.getItem() instanceof DyeItem dye)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        int color = dye.getDyeColor().getId() + 1;
-        if (state.getValue(COLOR) == color) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!state.hasProperty(COLOR) || !(stack.getItem() instanceof DyeItem dye) || dye.getDyeColor() == color(state))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int color = dye.getDyeColor() == DyeColor.BLACK ? 0 : dye.getDyeColor().getId() + 1;
         if (!world.isClientSide) {
-            var painted = state.setValue(COLOR, color);
-            for (var entry : ARMS.entrySet()) {
-                painted = painted.setValue(entry.getValue(), connected(painted, world, pos, entry.getKey()));
-            }
-            world.setBlock(pos, painted, UPDATE_ALL);
+            world.setBlock(pos, refreshConnections(state.setValue(COLOR, color), world, pos), UPDATE_ALL);
+            EuGrid.invalidateNetwork(world, pos);
             stack.consume(1, player);
         }
         return ItemInteractionResult.sidedSuccess(world.isClientSide);
     }
 
+    static int connections(BlockState state) {
+        int mask = 0;
+        for (var arm : ARMS.entrySet())
+            if (state.getValue(arm.getValue())) mask |= 1 << arm.getKey().ordinal();
+        return mask;
+    }
+
     @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext ctx) {
-        var shape = CENTER;
-        for (Direction side : Direction.values()) {
-            if (state.getValue(ARMS.get(side))) shape = Shapes.or(shape, ARM_SHAPES[side.ordinal()]);
-        }
-        return shape;
+        return geometry.shape(connections(state));
     }
 
     boolean passes(Level world, BlockPos pos) {
         return !family.equals("splitter") || !world.hasNeighborSignal(pos);
     }
 
-    void signal(Level world, BlockPos pos) {
-        if (!family.equals("detector")) return;
-        var state = world.getBlockState(pos);
-        if (state.is(this) && !state.getValue(POWERED)) {
-            world.setBlock(pos, state.setValue(POWERED, true), UPDATE_ALL);
-            world.scheduleTick(pos, this, 4);
-        }
+    double absorption() {
+        return switch (family) {
+            case "glass", "detector", "splitter" -> Integer.MAX_VALUE;
+            case "tin" -> Machine.voltage(insulation);
+            default -> Machine.voltage(insulation + 1);
+        };
     }
 
-    @Override protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-        if (state.getOptionalValue(POWERED).orElse(false))
-            world.setBlock(pos, state.setValue(POWERED, false), UPDATE_ALL);
+    void melt(ServerLevel world, BlockPos pos) {
+        if (!loaded(world, pos) || !world.getBlockState(pos).is(this)) return;
+        world.removeBlock(pos, false);
+        world.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
+                2.6F + (world.random.nextFloat() - world.random.nextFloat()) * 0.8F);
+        for (int i = 0; i < 8; i++)
+            world.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + world.random.nextDouble(),
+                    pos.getY() + 1.2, pos.getZ() + world.random.nextDouble(), 1, 0, 0, 0, 0);
+    }
+
+    void signal(ServerLevel world, BlockPos pos, boolean powered) {
+        var state = world.getBlockState(pos);
+        if (state.is(this) && state.getValue(POWERED) != powered)
+            world.setBlock(pos, state.setValue(POWERED, powered), UPDATE_ALL);
+        world.updateNeighbourForOutputSignal(pos, this);
+    }
+
+    @Override protected boolean hasAnalogOutputSignal(BlockState state) { return this instanceof Detector; }
+
+    @Override protected int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
+        return EuGrid.comparator(world, pos);
     }
 
     @Override protected boolean isSignalSource(BlockState state) { return family.equals("detector"); }

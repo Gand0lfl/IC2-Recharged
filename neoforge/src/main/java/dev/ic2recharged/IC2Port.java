@@ -6,7 +6,9 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.registries.*;
 
 @Mod(IC2Port.MOD_ID)
@@ -28,11 +30,13 @@ public final class IC2Port {
         return ITEMS.register(id, () -> new BatteryItem(spec));
     }
 
-    public IC2Port(IEventBus bus) {
+    public IC2Port(IEventBus bus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, EnergyNetSettings.SPEC);
         Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);
         CableBlock.register(bus);
         Machine.register(bus);
+        EuGrid.register();
     }
 }

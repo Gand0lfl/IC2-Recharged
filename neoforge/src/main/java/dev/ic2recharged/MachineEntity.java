@@ -214,11 +214,10 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 active = true;
             }
         }
-        EuGrid.send(this, Machine.voltage(1));
         return active;
     }
 
-    private boolean stepUp() {
+    boolean stepUp() {
         return machine.transformer && level.hasNeighborSignal(worldPosition);
     }
 
@@ -229,11 +228,27 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         return machine.transformer ? front == stepUp() : front;
     }
 
-    boolean acceptsEnergy(Direction direction, int voltage) {
-        if (machine.electric()) return voltage <= Machine.voltage(rates.tier());
-        if (!machine.gridDevice() || !machine.ports(getBlockState(), direction) || emits(direction)) return false;
-        int tier = machine.gridTier + (machine.transformer && !stepUp() ? 1 : 0);
-        return voltage <= Machine.voltage(tier);
+    boolean acceptsEnergy(Direction direction) {
+        return machine.electric() || machine.gridDevice() && machine.ports(getBlockState(), direction) && !emits(direction);
+    }
+
+    int inputVoltage() {
+        return Machine.voltage(machine.electric() ? rates.tier() : machine.gridTier + (machine.transformer && !stepUp() ? 1 : 0));
+    }
+
+    int outputVoltage() {
+        return Machine.voltage(machine == Machine.GENERATOR ? 1 : machine.gridTier + (stepUp() ? 1 : 0));
+    }
+
+    double demandedEnergy() {
+        refreshRates();
+        return Math.max(0, rates.capacity() - energy);
+    }
+
+    double injectEnergy(double amount) {
+        energy += amount;
+        setChanged();
+        return 0;
     }
 
     private boolean tickGridDevice() {
@@ -275,8 +290,6 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         } else if (machine.pad) {
             chargingPlayer = getBlockState().getValue(MachineBlock.LIT);
         }
-        // A step-up transformer accumulates the high-voltage packet before it sends.
-        if (!machine.transformer || !stepUp() || energy >= voltage) EuGrid.send(this, voltage);
         return machine.pad ? chargingPlayer : machine.transformer && stepUp();
     }
 

@@ -1,4 +1,10 @@
 {
+  "death.attack.ic2recharged.electricity": "%1$s was electrocuted",
+  "death.attack.ic2recharged.electricity.player": "%1$s was electrocuted",
+  "ic2recharged.configuration.misc": "Energy network",
+  "ic2recharged.configuration.roundEnetLoss": "Round energy loss down",
+  "ic2recharged.configuration.enableEnetExplosions": "Machine explosions",
+  "ic2recharged.configuration.enableEnetCableMeltdown": "Cable meltdown, electric shocks and overloads",
   "item.ic2recharged.re_battery": "RE-Battery",
   "item.ic2recharged.advanced_re_battery": "Advanced RE-Battery",
   "item.ic2recharged.energy_crystal": "Energy Crystal",

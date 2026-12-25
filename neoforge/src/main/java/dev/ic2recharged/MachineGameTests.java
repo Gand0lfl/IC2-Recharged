@@ -55,12 +55,26 @@ public class MachineGameTests {
         var furnace = place(test, Machine.ELECTRIC_FURNACE, 5);
         gen.setItem(1, new ItemStack(Items.COAL));
         mill.setItem(0, new ItemStack(Items.RAW_COPPER));
-        run(299, gen, mill, furnace);
+        var grid = new EuGrid(test.getLevel());
+        grid.add(gen.getBlockPos());
+        grid.add(mill.getBlockPos());
+        for (int tick = 0; tick < 299; tick++) {
+            run(1, gen);
+            grid.transfer();
+            run(1, mill, furnace);
+        }
         test.assertTrue(mill.getItem(2).isEmpty(), "Macerator finished early");
-        run(1, gen, mill, furnace);
+        run(1, gen);
+        grid.transfer();
+        run(1, mill, furnace);
+        grid.add(furnace.getBlockPos());
         test.assertTrue(mill.getItem(2).is(item("crushed_copper").getItem()) && mill.getItem(2).getCount() == 2, "Copper yield");
         furnace.setItem(0, mill.removeItem(2, 2));
-        run(200, gen, mill, furnace);
+        for (int tick = 0; tick < 200; tick++) {
+            run(1, gen);
+            grid.transfer();
+            run(1, mill, furnace);
+        }
         test.assertTrue(furnace.getItem(2).is(Items.COPPER_INGOT) && furnace.getItem(2).getCount() == 2, "Smelting yield");
         test.assertTrue(gen.energy + furnace.energy + mill.energy == 2800 && gen.fuel == 0, "EU balance");
         test.succeed();
