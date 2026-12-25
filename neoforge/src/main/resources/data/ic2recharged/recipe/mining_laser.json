@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RRc",
+    "AAC",
+    " AA"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "ic2recharged:energy_crystal"
+    },
+    "A": {
+      "item": "ic2recharged:alloy"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:mining_laser"
+  }
+}

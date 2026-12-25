@@ -1,5 +1,8 @@
 package dev.ic2recharged;
 
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.GameType;
@@ -31,6 +34,132 @@ public class MachineGameTests {
 
     private static ItemStack item(String name) {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, name)));
+    }
+
+    private static void output(GameTestHelper test, MachineEntity be, int slot, String name, int count) {
+        var stack = be.getItem(slot);
+        test.assertTrue(stack.is(item(name).getItem()) && stack.getCount() == count, name + " x" + count + ", got " + stack);
+    }
+
+    @GameTest(template = "grove")
+    public static void copperProcessing(GameTestHelper test) {
+        var mill = place(test, Machine.MACERATOR, 1);
+        var wash = place(test, Machine.ORE_WASHING_PLANT, 3);
+        var spin = place(test, Machine.CENTRIFUGE, 5);
+        var furnace = place(test, Machine.ELECTRIC_FURNACE, 7);
+        var recipes = test.getLevel().getRecipeManager();
+        test.assertTrue(recipes.getAllRecipesFor(wash.machine.recipes(0)).size() == 8, "Washer recipe count");
+        test.assertTrue(recipes.getAllRecipesFor(spin.machine.recipes(0)).size() == 26, "Centrifuge recipe count");
+        test.assertTrue(wash.inputVoltage() == 32 && spin.inputVoltage() == 128, "Machine tiers");
+        mill.setItem(0, new ItemStack(Items.RAW_COPPER));
+        mill.energy = 600;
+        run(300, mill);
+        output(test, mill, 2, "crushed_copper", 2);
+        wash.setItem(0, mill.removeItemNoUpdate(2));
+        wash.energy = 16000;
+        wash.setItem(9, new ItemStack(Items.WATER_BUCKET));
+        run(1, wash);
+        test.assertTrue(wash.progress == 0 && wash.tank.getFluidAmount() == 1000 && wash.getItem(10).is(Items.BUCKET),
+                "Fill after processing");
+        run(499, wash);
+        test.assertTrue(wash.progress == 499 && wash.tank.getFluidAmount() == 1000, "Early water consumption");
+        var registry = test.getLevel().registryAccess();
+        var saved = wash.saveWithoutMetadata(registry);
+        wash.tank.consume(1000);
+        wash.loadWithComponents(saved, registry);
+        run(2, wash);
+        test.assertTrue(wash.progress == 0 && wash.energy == 8000 && wash.tank.isEmpty(), "Dry washer");
+        wash.setItem(9, new ItemStack(Items.WATER_BUCKET));
+        run(501, wash);
+        output(test, wash, 2, "purified_copper", 2);
+        output(test, wash, 7, "small_copper_dust", 4);
+        output(test, wash, 8, "stone_dust", 2);
+        spin.setItem(0, wash.removeItemNoUpdate(2));
+        spin.energy = 48000;
+        run(500, spin);
+        test.assertTrue(spin.heat == 500 && spin.progress == 0 && spin.energy == 47500, "Initial warmup");
+        run(1, spin);
+        test.assertTrue(spin.heat == 501 && spin.progress == 1 && spin.energy == 47451, "Heat at set point");
+        spin.energy += 1500;
+        run(999, spin);
+        test.assertTrue(spin.energy == 1 && spin.heat == 500, "Final cooling tick");
+        output(test, spin, 2, "small_tin_dust", 2);
+        output(test, spin, 7, "copper_dust", 2);
+        furnace.setItem(0, spin.removeItemNoUpdate(7));
+        furnace.energy = 600;
+        run(200, furnace);
+        test.assertTrue(furnace.getItem(2).is(Items.COPPER_INGOT) && furnace.getItem(2).getCount() == 2, "Copper yield");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void washerAutomation(GameTestHelper test) {
+        var wash = place(test, Machine.ORE_WASHING_PLANT, 3);
+        var port = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, wash.getBlockPos(), Direction.NORTH);
+        var execute = FluidAction.EXECUTE;
+        test.assertTrue(port.fill(new FluidStack(Fluids.LAVA, 1000), execute) == 0, "Lava accepted");
+        test.assertTrue(port.fill(new FluidStack(Fluids.WATER, 9000), execute) == 8000
+                && port.drain(1000, execute).isEmpty(), "Insert-only tank");
+        wash.tank.consume(7000);
+        wash.setItem(0, item("crushed_iron"));
+        wash.setItem(8, new ItemStack(Items.DIRT));
+        wash.setItem(9, new ItemStack(Items.WATER_BUCKET));
+        wash.setItem(10, new ItemStack(Items.BUCKET, 16));
+        wash.energy = 8000;
+        run(1, wash);
+        test.assertTrue(wash.energy == 8000 && wash.tank.getFluidAmount() == 1000 && wash.getItem(9).is(Items.WATER_BUCKET),
+                "Blocked outputs must prevent processing and emptying");
+        wash.setItem(8, ItemStack.EMPTY);
+        run(500, wash);
+        test.assertTrue(wash.canTakeItemThroughFace(7, wash.getItem(7), Direction.DOWN), "Byproduct extraction");
+        output(test, wash, 8, "stone_dust", 1);
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void washerOverclock(GameTestHelper test) {
+        var wash = place(test, Machine.ORE_WASHING_PLANT, 3);
+        wash.setItem(3, new ItemStack(Machine.SPEED.get(), 19));
+        wash.refreshRates();
+        test.assertTrue(wash.rates.operations() == 2 && wash.rates.ticks() == 1, "Overclocked washer speed");
+        wash.setItem(0, item("crushed_tin").copyWithCount(3));
+        wash.tank.fill(new FluidStack(Fluids.WATER, 1999), FluidAction.EXECUTE);
+        wash.energy = wash.rates.demand();
+        run(1, wash);
+        output(test, wash, 2, "purified_tin", 1);
+        test.assertTrue(wash.energy == 0 && wash.tank.getFluidAmount() == 999, "Water check between operations");
+        wash.tank.fill(new FluidStack(Fluids.WATER, 1001), FluidAction.EXECUTE);
+        wash.energy = wash.rates.demand();
+        run(1, wash);
+        output(test, wash, 2, "purified_tin", 3);
+        output(test, wash, 7, "small_tin_dust", 6);
+        test.assertTrue(wash.energy == 0 && wash.tank.isEmpty() && wash.getItem(0).isEmpty(), "Double operation");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void centrifugePreheat(GameTestHelper test) {
+        var spin = place(test, Machine.CENTRIFUGE, 4);
+        var world = test.getLevel();
+        var signal = spin.getBlockPos().above();
+        world.setBlockAndUpdate(signal, net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+        spin.energy = 30000;
+        run(5001, spin);
+        test.assertTrue(spin.heat == 5001 && spin.energy == 24999, "Redstone preheat");
+        run(1, spin);
+        test.assertTrue(spin.heat == 5000 && spin.energy == 24999, "Redstone cooling");
+        world.removeBlock(signal, false);
+        var saved = spin.saveWithoutMetadata(world.registryAccess());
+        spin.heat = 0;
+        spin.loadWithComponents(saved, world.registryAccess());
+        spin.setItem(0, item("nuclear_uranium").copyWithCount(20));
+        run(1, spin);
+        test.assertTrue(spin.heat == 4001 && spin.progress == 1, "Clamp after recipe change");
+        run(499, spin);
+        output(test, spin, 2, "nuclear_uranium_238", 64);
+        output(test, spin, 7, "nuclear_uranium_238", 48);
+        output(test, spin, 8, "nuclear_uranium_235", 7);
+        test.succeed();
     }
 
     @GameTest(template = "grove")

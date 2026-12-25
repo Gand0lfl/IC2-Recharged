@@ -20,6 +20,7 @@ import net.neoforged.neoforge.registries.*;
 enum Machine {
     IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
     MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2), METAL_FORMER(200, 10),
+    ORE_WASHING_PLANT(500, 16), CENTRIFUGE(500, 48),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -50,6 +51,8 @@ enum Machine {
         ticks = rate = 0;
     }
 
+    boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
+    int slots() { return this == ORE_WASHING_PLANT ? 11 : this == CENTRIFUGE ? 9 : electric() ? 7 : 3; }
     boolean storage() { return gridDevice() && !transformer; }
     int modes() { return this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
     String modeKey(int mode) {
@@ -76,6 +79,7 @@ enum Machine {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
+    static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
     static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
     static final DeferredItem<Item> STORAGE = ITEMS.registerSimpleItem("energy_storage_upgrade");
     static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer_upgrade");
@@ -118,6 +122,7 @@ enum Machine {
                         out.accept(entry.get());
                         out.accept(entry.get().full());
                     }
+                    out.accept(LASER.get());
                     out.accept(SINGLE.get());
                     out.accept(SPEED.get());
                     out.accept(STORAGE.get());
@@ -136,6 +141,7 @@ enum Machine {
     }
 
     private static void handlers(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.tank);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
                 (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side));
     }

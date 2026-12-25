@@ -23,8 +23,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             BOTTOM = {OUTPUT, INPUT, POWER}, CHARGE = {INPUT, POWER}, FUEL = {POWER, INPUT},
             PROCESS = {INPUT, OUTPUT}, RESULT = {OUTPUT, INPUT};
     private static final int[] NO_SLOTS = {};
+    private static final int[] WASH = {INPUT, 9, OUTPUT, 7, 8, 10}, SPIN = {INPUT, OUTPUT, 7, 8};
     final Machine machine;
-    private NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
+    final WasherTank tank;
+    int heat, workHeat = 5000;
+    private NonNullList<ItemStack> items;
     double energy;
     private double experience;
     int mode;
@@ -38,7 +41,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     void refreshRates() {
         if (!machine.electric()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
-        for (int i = 3; i < items.size(); i++) {
+        for (int i = 3; i < 7; i++) {
             var stack = items.get(i);
             if (stack.is(Machine.SPEED.get())) nextSpeed += stack.getCount();
             if (stack.is(Machine.STORAGE.get())) nextStorage += stack.getCount();
@@ -57,9 +60,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super(Machine.ENTITY.get(), pos, state);
         machine = ((MachineBlock) state.getBlock()).machine;
         rates = MachineRates.calculate(machine, 0, 0, 0);
-        if (machine.electric()) items = NonNullList.withSize(7, ItemStack.EMPTY);
+        tank = machine == Machine.ORE_WASHING_PLANT ? new WasherTank(this) : null;
+        items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
     }
 
+    static final int DATA_COUNT = 12;
     private final ContainerData data = new ContainerData() {
         public int get(int i) {
             return switch (i) {
@@ -73,11 +78,13 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 case 7 -> (int) energy >>> 16;
                 case 8 -> rates.tier();
                 case 9 -> mode;
+                case 10 -> tank == null ? heat : tank.getFluidAmount();
+                case 11 -> tank == null ? workHeat : tank.getCapacity();
                 default -> 0;
             };
         }
         public void set(int i, int value) {}
-        public int getCount() { return 10; }
+        public int getCount() { return DATA_COUNT; }
     };
 
     @Override public int getContainerSize() { return items.size(); }
@@ -92,6 +99,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
+        if (tank != null) tag.putInt("Water", tank.getFluidAmount());
+        if (machine == Machine.CENTRIFUGE) tag.putShort("heat", (short) heat);
         if (machine.modes() > 1) tag.putInt(machine.storage() ? "redstoneMode" : "mode", mode);
         tag.putDouble("Experience", experience);
         tag.putInt("Progress", progress);
@@ -102,9 +111,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
-        items = NonNullList.withSize(machine.electric() ? 7 : 3, ItemStack.EMPTY);
+        items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, provider);
         refreshRates();
+        if (tank != null) tank.restore(tag.getInt("Water"));
+        heat = tag.getShort("heat");
         energy = Math.max(0, tag.getDouble("EU"));
         mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
         experience = tag.getDouble("Experience");
@@ -124,6 +135,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
+        if (slot >= 7) return slot == 9 && machine == Machine.ORE_WASHING_PLANT && WasherTank.accepts(stack);
         if (slot >= 3) return machine.electric() && MachineRates.upgrade(stack);
         if (slot == OUTPUT) return false;
         if (slot == POWER && machine.electric() && MachineRates.disposableEnergy(stack) > 0) return true;
@@ -151,6 +163,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(level, machine, slot, stack, rates.tier(), mode); }
     @Override public int[] getSlotsForFace(Direction side) {
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
+        if (machine.multiOutput()) return tank == null ? SPIN : WASH;
         if (machine.electric()) return side == Direction.DOWN ? RESULT : PROCESS;
         if (machine == Machine.GENERATOR) return side == Direction.UP ? CHARGE : FUEL;
         return side == Direction.UP ? TOP : side == Direction.DOWN ? BOTTOM : SIDE;
@@ -163,6 +176,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     private boolean accessible(int slot) {
+        if (slot >= 7) return slot < items.size();
         return slot >= 0 && slot < 3 && !(machine.electric() && slot == POWER)
                 && !(machine.twoSlots() && slot == OUTPUT) && !machine.transformer;
     }
@@ -181,7 +195,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
         int first = preferred(side);
-        return canOutput(slot) && (first == slot || !canOutput(first));
+        return canOutput(slot) && (slot >= 7 || first == slot || !canOutput(first));
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, MachineEntity be) {
@@ -341,6 +355,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 cell.shrink(1);
             }
         }
+        if (machine.multiOutput()) return OreProcessing.tick(this);
         var input = new SingleRecipeInput(getItem(INPUT));
         RecipeHolder<? extends Recipe<SingleRecipeInput>> holder = null;
         if (!input.item().isEmpty()) {

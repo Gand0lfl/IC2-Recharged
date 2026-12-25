@@ -260,5 +260,8 @@
   "gui.ic2recharged.pad.1": "Красный сигнал: Излучать, если не активен",
   "gui.ic2recharged.forming.0": "Выдавливание",
   "gui.ic2recharged.forming.1": "Прокатка",
-  "gui.ic2recharged.forming.2": "Резка"
+  "gui.ic2recharged.forming.2": "Резка",
+  "block.ic2recharged.ore_washing_plant": "Рудопромывочная машина",
+  "block.ic2recharged.centrifuge": "Тепловая центрифуга",
+  "item.ic2recharged.mining_laser": "Шахтёрский лазер"
 }

@@ -18,7 +18,7 @@ final class MachineMenu extends AbstractContainerMenu {
     final ContainerData data;
 
     MachineMenu(int id, Inventory player, Machine kind) {
-        this(id, player, kind, new SimpleContainer(kind.electric() ? 7 : 3), new SimpleContainerData(10));
+        this(id, player, kind, new SimpleContainer(kind.slots()), new SimpleContainerData(MachineEntity.DATA_COUNT));
     }
 
     MachineMenu(int id, Inventory player, MachineEntity inventory, ContainerData data) {
@@ -33,13 +33,27 @@ final class MachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         int x = kind == Machine.METAL_FORMER ? 17 : kind == Machine.GENERATOR ? 57 : 56;
-        if (!kind.transformer) {
+        if (kind.multiOutput()) {
+            boolean wash = kind == Machine.ORE_WASHING_PLANT;
+            machineSlot(0, wash ? 104 : 11, wash ? 17 : 18);
+            machineSlot(1, 11, 54);
+            machineSlot(2, wash ? 86 : 124, wash ? 62 : 18);
+        } else if (!kind.transformer) {
             machineSlot(0, x, 17);
             machineSlot(1, x, 53);
             if (!kind.twoSlots()) machineSlot(2, 116, 35);
         }
         if (kind.electric()) {
             for (int i = 0; i < 4; i++) machineSlot(3 + i, 152, 8 + 18 * i);
+        }
+        if (kind == Machine.ORE_WASHING_PLANT) {
+            machineSlot(7, 104, 62);
+            machineSlot(8, 122, 62);
+            machineSlot(9, 38, 17);
+            machineSlot(10, 38, 62);
+        } else if (kind == Machine.CENTRIFUGE) {
+            machineSlot(7, 124, 36);
+            machineSlot(8, 124, 54);
         }
         if (kind.storage() && !kind.pad) {
             for (int i = 0; i < 4; i++) {
@@ -103,7 +117,8 @@ final class MachineMenu extends AbstractContainerMenu {
                 slot.onTake(player, stack);
                 return copy;
             }
-            int target = slots.get(1).mayPlace(stack) ? 1 : 0;
+            int target = machine == Machine.ORE_WASHING_PLANT && slots.get(9).mayPlace(stack) ? 9
+                    : slots.get(1).mayPlace(stack) ? 1 : 0;
             if (!slots.get(target).mayPlace(stack) || !moveItemStackTo(stack, target, target + 1, false))
                 return ItemStack.EMPTY;
         }

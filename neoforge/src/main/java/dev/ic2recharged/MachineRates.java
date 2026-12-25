@@ -14,7 +14,7 @@ record MachineRates(int ticks, int operations, int demand, int capacity, int tie
         int ticks = Math.max(1, (int) Math.round(duration * operations));
         int demand = (int) Math.min(Integer.MAX_VALUE, Math.round(machine.rate * Math.pow(1.6, speed)));
         long capacity = machine.capacity + 10000L * storage + (long) ticks * demand;
-        return new MachineRates(ticks, operations, demand, (int) Math.min(Integer.MAX_VALUE, capacity), 1 + transformers);
+        return new MachineRates(ticks, operations, demand, (int) Math.min(Integer.MAX_VALUE, capacity), (machine == Machine.CENTRIFUGE ? 2 : 1) + transformers);
     }
 
     private static final ResourceLocation ENERGIUM = ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "energium_dust");

@@ -260,5 +260,8 @@
   "gui.ic2recharged.pad.1": "Redstone Behavior: Emit if not active",
   "gui.ic2recharged.forming.0": "Extruding",
   "gui.ic2recharged.forming.1": "Rolling",
-  "gui.ic2recharged.forming.2": "Cutting"
+  "gui.ic2recharged.forming.2": "Cutting",
+  "block.ic2recharged.ore_washing_plant": "Ore Washing Plant",
+  "block.ic2recharged.centrifuge": "Thermal Centrifuge",
+  "item.ic2recharged.mining_laser": "Mining Laser"
 }

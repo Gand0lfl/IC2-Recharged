@@ -20,6 +20,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "textures/gui/common.png");
     private static final ResourceLocation STORAGE = background("guielectricblock");
     private static final ResourceLocation PAD = background("guichargepadblock");
+    private static final ResourceLocation WASHER = background("guiorewashingplant");
+    private static final ResourceLocation CENTRIFUGE = background("guitermalcentrifuge");
     private static final ResourceLocation FORMER = background("guimetalformer");
     private static ResourceLocation background(String id) {
         return ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "textures/gui/" + id + ".png");
@@ -82,11 +84,47 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             }
             y += h;
         }
+        if (menu.kind() == Machine.ORE_WASHING_PLANT)
+            g.blit(WASHER, leftPos + 37, topPos + 16, 37, 16, 87, 63);
+        if (menu.kind() == Machine.CENTRIFUGE)
+            g.blit(CENTRIFUGE, leftPos + 40, topPos + 18, 40, 18, 80, 60);
         for (var slot : menu.slots) {
-            if (!menu.kind().twoSlots() && slot.index == 2)
+            if (!menu.kind().multiOutput() && !menu.kind().twoSlots() && slot.index == 2)
                 part(g, slot.x - 5, slot.y - 5, 99, 35, 26, 26);
             else part(g, slot.x - 1, slot.y - 1, 103, 7, 18, 18);
         }
+    }
+
+    private void oreGauges(GuiGraphics g, double charge) {
+        part(g, 11, 37, 96, 64, 16, 16);
+        int h = (int) Math.round(13 * charge);
+        part(g, 15, 51 - h, 116, 78 - h, 7, h);
+        float progress = Math.clamp((float) menu.data.get(2) / Math.max(1, menu.data.get(4)), 0, 1);
+        float level = Math.clamp((float) menu.data.get(10) / Math.max(1, menu.data.get(11)), 0, 1);
+        if (menu.kind() == Machine.CENTRIFUGE) {
+            part(g, 83, 24, 246, 32, 5, 30);
+            int height = Math.round(progress * 28);
+            part(g, 84, 53 - height, 252, 61 - height, 3, height);
+            part(g, 67, 66, 224, 47, 22, 6);
+            part(g, 68, 67, 225, 54, Math.round(20 * level), 4);
+            return;
+        }
+        g.blit(WASHER, leftPos + 102, topPos + 38, 102, 38, 20, 19);
+        g.blit(WASHER, leftPos + 103, topPos + 39, 177, 118, Math.round(progress * 18), 18);
+        if (level == 0) {
+            part(g, 60, 20, 70, 100, 20, 55);
+            return;
+        }
+        part(g, 60, 20, 6, 100, 20, 55);
+        var water = minecraft.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                .apply(ResourceLocation.withDefaultNamespace("block/water_still"));
+        int bottom = topPos + 71;
+        g.enableScissor(leftPos + 64, bottom - Math.round(level * 47), leftPos + 76, bottom);
+        g.setColor(0.247F, 0.463F, 0.894F, 1);
+        for (int i = 1; i <= 3; i++) g.blit(leftPos + 64, bottom - 16 * i, 0, 16, 16, water);
+        g.setColor(1, 1, 1, 1);
+        g.disableScissor();
+        part(g, 60, 20, 38, 100, 20, 55);
     }
 
     @Override protected void renderBg(GuiGraphics g, float delta, int mouseX, int mouseY) {
@@ -109,6 +147,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             return;
         }
         panel(g);
+        if (kind.multiOutput()) {
+            oreGauges(g, charge);
+            return;
+        }
         if (kind.gridDevice()) {
             part(g, 96, 28, 128, 0, 32, 32);
             part(g, 100, 39, 132, 43, (int) Math.round(24 * charge), 9);
@@ -144,14 +186,15 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         var kind = menu.kind();
-        if (kind == Machine.METAL_FORMER) {
+        if (kind.multiOutput() || kind == Machine.METAL_FORMER) {
             float scale = Math.min(1F, 140F / Math.max(1, font.width(title)));
             g.pose().pushPose();
             g.pose().translate(78, 6, 0);
             g.pose().scale(scale, scale, 1);
             g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
             g.pose().popPose();
-            g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+            if (kind != Machine.ORE_WASHING_PLANT)
+                g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
             return;
         }
         if (!kind.storage()) {
@@ -184,7 +227,13 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (menu.furnace()) g.renderItem(bottle, leftPos + 8, topPos + 52);
         renderTooltip(g, mouseX, mouseY);
-        if ((menu.kind().electric() && isHovering(menu.kind() == Machine.METAL_FORMER ? 16 : 55, 36, 16, 16, mouseX, mouseY))
+        boolean wash = menu.kind() == Machine.ORE_WASHING_PLANT;
+        if ((wash && isHovering(60, 20, 20, 55, mouseX, mouseY))
+                || (menu.kind() == Machine.CENTRIFUGE && isHovering(67, 66, 22, 6, mouseX, mouseY)))
+            g.renderTooltip(font, Component.literal(menu.data.get(10) + " / " + menu.data.get(11)
+                    + (wash ? " mB" : "")), mouseX, mouseY);
+        int boltX = menu.kind().multiOutput() ? 11 : menu.kind() == Machine.METAL_FORMER ? 16 : 55;
+        if ((menu.kind().electric() && isHovering(boltX, menu.kind().multiOutput() ? 37 : 36, 16, 16, mouseX, mouseY))
                 || (menu.kind().twoSlots() && isHovering(menu.kind().storage() ? 75 : 96, menu.kind().storage() ? 27 : 28, 32, 32, mouseX, mouseY)))
             g.renderTooltip(font, Component.literal(menu.energy() + " / " + menu.capacity() + " EU"), mouseX, mouseY);
     }

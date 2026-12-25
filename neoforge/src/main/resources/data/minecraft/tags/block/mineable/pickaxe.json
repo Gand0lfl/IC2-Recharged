@@ -34,6 +34,8 @@
     "ic2recharged:chargepad_mfe",
     "ic2recharged:chargepad_mfsu",
     "ic2recharged:iron_fence",
-    "ic2recharged:metal_former"
+    "ic2recharged:metal_former",
+    "ic2recharged:ore_washing_plant",
+    "ic2recharged:centrifuge"
   ]
 }

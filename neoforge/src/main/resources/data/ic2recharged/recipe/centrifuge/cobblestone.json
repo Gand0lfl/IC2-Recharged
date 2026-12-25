@@ -1,0 +1,13 @@
+{
+  "type": "ic2recharged:centrifuge",
+  "ingredient": {
+    "item": "minecraft:cobblestone"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:stone_dust",
+    "count": 1
+  },
+  "byproducts": [],
+  "min_heat": 100
+}

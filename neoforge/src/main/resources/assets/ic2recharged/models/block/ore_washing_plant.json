@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_left",
+    "down": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_bottom",
+    "up": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_top",
+    "north": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_front",
+    "east": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_left",
+    "south": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_back",
+    "west": "ic2recharged:block/machine/processing/advanced/ore_washing_plant_right"
+  }
+}
