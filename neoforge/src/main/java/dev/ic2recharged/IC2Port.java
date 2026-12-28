@@ -3,6 +3,7 @@ package dev.ic2recharged;
 import java.util.List;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.mojang.serialization.Codec;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -18,6 +19,12 @@ public final class IC2Port {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> FILTER =
+            COMPONENTS.registerComponentType("filter", b -> b.persistent(ItemContainerContents.CODEC)
+                    .networkSynchronized(ItemContainerContents.STREAM_CODEC));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FILTER_FLAGS =
+            COMPONENTS.registerComponentType("filter_flags", b -> b.persistent(Codec.intRange(0, 3))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TRANSFER_SIDE =
             COMPONENTS.registerComponentType("transfer_side", b -> b.persistent(Codec.intRange(1, 6))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));

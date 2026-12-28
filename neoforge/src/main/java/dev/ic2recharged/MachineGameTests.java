@@ -713,6 +713,147 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void advancedFilters(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var module = item("advanced_pulling_upgrade");
+        player.setItemInHand(hand, module);
+        var menu = new FilterMenu(1, player.getInventory(), hand);
+        var pick = net.minecraft.world.inventory.ClickType.PICKUP;
+        test.assertTrue(!FilterMenu.matches(module, item("iron_dust")), "Empty whitelist");
+        menu.setCarried(item("iron_dust").copyWithCount(16));
+        menu.clicked(8, 1, pick, player);
+        test.assertTrue(menu.getCarried().getCount() == 16 && menu.getSlot(8).getItem().getCount() == 1
+                && menu.quickMoveStack(player, 8).isEmpty(), "Filter samples are virtual");
+        test.assertTrue(FilterMenu.matches(module, item("tin_dust")) && !FilterMenu.matches(module, item("tin_plate")),
+                "Original dust item family");
+        menu.clickMenuButton(player, 0);
+        test.assertTrue(!FilterMenu.matches(module, item("tin_dust")) && FilterMenu.matches(module, item("iron_dust")),
+                "Metadata distinguishes dust subtypes");
+        var battery = item("re_battery");
+        battery.set(IC2Port.EU.get(), 300.0);
+        menu.setCarried(battery);
+        menu.clicked(0, 0, pick, player);
+        menu.clickMenuButton(player, 1);
+        battery.set(IC2Port.EU.get(), 300.000001);
+        test.assertTrue(FilterMenu.matches(module, battery) && !FilterMenu.matches(module, item("iron_dust")),
+                "Direct energy match uses tolerance and requires an electric item");
+        battery.set(IC2Port.EU.get(), 300.0001);
+        test.assertTrue(!FilterMenu.matches(module, battery), "Charge differs");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(0, 0, pick, player);
+        menu.clickMenuButton(player, 1);
+        var reopened = new FilterMenu(2, player.getInventory(), hand);
+        test.assertTrue(reopened.getSlot(0).getItem().isEmpty() && reopened.getSlot(8).getItem().is(item("iron_dust").getItem())
+                && reopened.enabled(0) && !reopened.enabled(1), "Reopen sparse filter");
+        reopened.clicked(36, 0, pick, player);
+        test.assertTrue(reopened.getCarried().isEmpty() && reopened.stillValid(player), "Held module locked");
+        test.succeed();
+    }
+
+    private static ItemStack filtered(String type, Direction direction, String sample) {
+        var stack = directed(type, direction, 2);
+        stack.set(IC2Port.FILTER.get(), net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                java.util.List.of(item(sample))));
+        stack.set(IC2Port.FILTER_FLAGS.get(), 1);
+        return stack;
+    }
+
+    @GameTest(template = "grove")
+    public static void filteredTransfer(GameTestHelper test) {
+        var be = place(test, Machine.ELECTRIC_FURNACE, 4);
+        var input = barrel(be, Direction.WEST);
+        var output = barrel(be, Direction.EAST);
+        input.setItem(0, item("gold_dust").copyWithCount(8));
+        input.setItem(1, item("iron_dust").copyWithCount(8));
+        be.setItem(3, filtered("advanced_pulling_upgrade", Direction.WEST, "iron_dust"));
+        be.setItem(4, filtered("advanced_ejector_upgrade", Direction.EAST, "tin_ingot"));
+        var registry = test.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registry);
+        be.clearContent();
+        be.loadWithComponents(saved, registry);
+        be.setItem(2, item("lead_ingot"));
+        run(1, be);
+        test.assertTrue(input.getItem(0).getCount() == 8 && input.getItem(1).getCount() == 4
+                && be.getItem(0).getCount() == 4 && output.isEmpty(), "Filter before budget and reject wrong output");
+        be.setItem(2, item("tin_ingot").copyWithCount(6));
+        run(1, be);
+        test.assertTrue(output.getItem(0).getCount() == 4 && be.getItem(2).getCount() == 2, "Filtered output limit");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void fluidUpgradeRecipes(GameTestHelper test) {
+        var world = test.getLevel();
+        for (boolean dense : new boolean[]{false, true}) for (boolean pulling : new boolean[]{false, true}) {
+            var plate = item(dense ? "dense_tin_plate" : "tin_plate");
+            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
+                    plate, pulling ? item("treetap") : ItemStack.EMPTY, plate,
+                    ItemStack.EMPTY, item("electric_motor"), ItemStack.EMPTY,
+                    plate, ItemStack.EMPTY, plate));
+            var recipe = world.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                    input, world).orElseThrow().value();
+            var result = recipe.assemble(input, world.registryAccess());
+            test.assertTrue(result.is(pulling ? Machine.FLUID_PULLING.get() : Machine.FLUID_EJECTOR.get())
+                    && result.getCount() == (dense ? 9 : 1), "Fluid module recipe");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void fluidTransfer(GameTestHelper test) {
+        var source = place(test, Machine.CANNER, 3);
+        var washer = place(test, Machine.ORE_WASHING_PLANT, 4);
+        var blast = place(test, Machine.BLAST_FURNACE, 2);
+        var pull = directed("fluid_pulling_upgrade", Direction.WEST, 2);
+        var push = item("fluid_ejector_upgrade");
+        test.assertTrue(washer.canPlaceItem(3, pull) && !washer.canPlaceItem(3, push)
+                && blast.canPlaceItem(5, pull) && !blast.canPlaceItem(5, push)
+                && source.canPlaceItem(3, push) && source.canPlaceItem(4, pull)
+                && !place(test, Machine.MACERATOR, 6).canPlaceItem(3, pull), "Fluid upgrade properties");
+        source.canner.output.setFluid(new FluidStack(Fluids.WATER, 1000));
+        source.setItem(3, push);
+        run(1, source);
+        test.assertTrue(washer.tank.getFluidAmount() == 50 && blast.tank.isEmpty()
+                && source.canner.output.getFluidAmount() == 950, "50 mB and no water in blast furnace");
+        washer.setItem(3, pull);
+        run(1, washer);
+        test.assertTrue(washer.tank.getFluidAmount() == 250 && source.canner.output.getFluidAmount() == 750,
+                "Two pullers transfer 200 mB");
+        washer.tank.restore(7973);
+        run(2, washer);
+        test.assertTrue(washer.tank.getFluidAmount() == 8000 && source.canner.output.getFluidAmount() == 723,
+                "Repeat simulation for remaining 27 mB, stop when full");
+        source.canner.output.setFluid(new FluidStack(IndustrialFluids.AIR.get(), 4000));
+        blast.setItem(5, directed("fluid_pulling_upgrade", Direction.EAST, 4));
+        run(1, blast);
+        test.assertTrue(blast.tank.getFluidAmount() == 3200 && source.canner.output.getFluidAmount() == 800,
+                "Compressed air into blast furnace");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void fluidOrder(GameTestHelper test) {
+        var source = place(test, Machine.CANNER, 4);
+        var east = place(test, Machine.CANNER, 5);
+        var west = place(test, Machine.CANNER, 3);
+        source.canner.output.setFluid(new FluidStack(Fluids.WATER, 1200));
+        source.setItem(3, item("fluid_ejector_upgrade").copyWithCount(3));
+        run(1, source);
+        test.assertTrue(west.canner.input.getFluidAmount() == 800 && east.canner.input.getFluidAmount() == 400
+                && source.canner.output.isEmpty(), "Fluid order west before east with independent budgets");
+        source.canner.output.setFluid(new FluidStack(Fluids.LAVA, 8000));
+        source.setItem(3, directed("fluid_ejector_upgrade", Direction.EAST, 5));
+        run(1, source);
+        test.assertTrue(source.canner.output.getFluidAmount() == 8000, "Incompatible input");
+        east.canner.input.setFluid(FluidStack.EMPTY);
+        run(1, source);
+        test.assertTrue(east.canner.input.getFluidAmount() == 8000 && source.canner.output.isEmpty(),
+                "Five ejectors can empty an 8000 mB tank");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void transferCycle(GameTestHelper test) {
         var be = place(test, Machine.EXTRACTOR, 4);
         var source = barrel(be, Direction.WEST);

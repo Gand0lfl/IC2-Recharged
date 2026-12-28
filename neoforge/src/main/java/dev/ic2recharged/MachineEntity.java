@@ -168,8 +168,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
-        if (slot >= (machine.specialFurnace() ? 5 : 3) && slot < 7 && stack.getItem() instanceof TransferUpgrade)
-            return TransferUpgrade.supported(machine);
+        if (slot >= (machine.specialFurnace() ? 5 : 3) && slot < 7 && stack.getItem() instanceof TransferUpgrade upgrade)
+            return upgrade.acceptsMachine(machine);
         if (machine.batch() && slot != POWER) {
             if (slot < 3 || slot >= 7) return false;
             return machine == Machine.UU_ASSEMBLY_BENCH ? stack.is(Machine.TRANSFORMER.get()) : MachineRates.upgrade(stack);

@@ -10,9 +10,13 @@ public record BatterySpec(int capacity, int rate, int tier) {
         if (capacity <= 0 || rate <= 0 || tier < 1) throw new IllegalArgumentException();
     }
 
-    public int textureLevel(double stored) {
+    int legacyDamage(double stored) {
         // The original item maps EU to 26 durability steps before choosing a sprite.
-        int damage = 26 - (int) (Math.clamp(stored / capacity, 0.0, 1.0) * 26);
+        return 26 - (int) (Math.clamp(stored / capacity, 0.0, 1.0) * 26);
+    }
+
+    public int textureLevel(double stored) {
+        int damage = legacyDamage(stored);
         return 4 - (damage * 4 + 13) / 26;
     }
 

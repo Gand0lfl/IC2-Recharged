@@ -4,6 +4,13 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import static net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -15,11 +22,31 @@ final class TransferUpgrade extends Item {
     // StackUtil$1 compares every pair of ordinary inventories as -1, reversing EnumFacing order.
     private static final Direction[] ORDER = {Direction.EAST, Direction.WEST, Direction.SOUTH,
             Direction.NORTH, Direction.UP, Direction.DOWN};
-    private final boolean pulling;
+    private static final Direction[] FLUID_ORDER = Direction.values();
+    private final boolean pulling, advanced, fluid;
 
     TransferUpgrade(boolean pulling) {
+        this(pulling, false, false);
+    }
+
+    TransferUpgrade(boolean pulling, boolean advanced, boolean fluid) {
         super(new Properties());
         this.pulling = pulling;
+        this.advanced = advanced;
+        this.fluid = fluid;
+    }
+
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        var stack = player.getItemInHand(hand);
+        if (!advanced) return InteractionResultHolder.pass(stack);
+        if (!level.isClientSide) player.openMenu(new SimpleMenuProvider(
+                (id, inventory, owner) -> new FilterMenu(id, inventory, hand), stack.getHoverName()));
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    boolean acceptsMachine(Machine machine) {
+        return fluid ? machine == Machine.CANNER || pulling && (machine == Machine.ORE_WASHING_PLANT
+                || machine == Machine.BLAST_FURNACE) : supported(machine);
     }
 
     static int side(ItemStack stack) {
@@ -54,29 +81,58 @@ final class TransferUpgrade extends Item {
         if (!supported(machine.machine)) return;
         for (int i = machine.machine.specialFurnace() ? 5 : 3; i < 7; i++) {
             var stack = machine.getItem(i);
-            if (!(stack.getItem() instanceof TransferUpgrade upgrade)) continue;
+            if (!(stack.getItem() instanceof TransferUpgrade upgrade) || !upgrade.acceptsMachine(machine.machine)) continue;
+            var filter = upgrade.advanced ? stack : ItemStack.EMPTY;
             int selected = side(stack);
             int limit = 1 << (2 * Math.min(4, stack.getCount() - 1));
             var level = machine.getLevel();
             var pos = machine.getBlockPos();
-            for (var dir : ORDER) {
+            for (var dir : upgrade.fluid ? FLUID_ORDER : ORDER) {
                 if (selected != 0 && selected != dir.get3DDataValue() + 1) continue;
                 var neighbor = pos.relative(dir);
                 if (!level.hasChunkAt(neighbor)) continue;
+                if (upgrade.fluid) {
+                    var other = level.getCapability(Capabilities.FluidHandler.BLOCK, neighbor, dir.getOpposite());
+                    if (other == null) continue;
+                    var own = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, dir);
+                    if (own == null || own == other) continue;
+                    if (upgrade.pulling) transferFluid(other, own, limit * 50);
+                    else transferFluid(own, other, limit * 50);
+                    continue;
+                }
                 var other = level.getCapability(Capabilities.ItemHandler.BLOCK, neighbor, dir.getOpposite());
                 if (other == null) continue;
                 var own = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, dir);
                 if (own == null || own == other) continue;
-                if (upgrade.pulling) transfer(machine, other, own, limit);
-                else transfer(machine, own, other, limit);
+                if (upgrade.pulling) transfer(machine, other, own, limit, filter);
+                else transfer(machine, own, other, limit, filter);
             }
         }
     }
 
-    private static void transfer(MachineEntity machine, IItemHandler source, IItemHandler target, int remaining) {
+    // LiquidUtil.transfer repeats both simulations if only part of the batch fits.
+    static void transferFluid(IFluidHandler source, IFluidHandler target, int limit) {
+        while (limit > 0) {
+            var preview = source.drain(limit, SIMULATE);
+            if (preview.isEmpty() || preview.getAmount() > limit) return;
+            int accepted = target.fill(preview.copy(), SIMULATE);
+            if (accepted <= 0 || accepted > preview.getAmount()) return;
+            if (accepted != preview.getAmount()) {
+                limit = accepted;
+                continue;
+            }
+            var drained = source.drain(accepted, EXECUTE);
+            if (drained.getAmount() != accepted || target.fill(drained, EXECUTE) != accepted)
+                throw new IllegalStateException("Fluid handler changed its transfer amount after simulation");
+            return;
+        }
+    }
+
+    private static void transfer(MachineEntity machine, IItemHandler source, IItemHandler target, int remaining,
+                                 ItemStack filter) {
         for (int i = 0; i < source.getSlots() && remaining > 0; i++) {
             var available = source.extractItem(i, remaining, true);
-            if (available.isEmpty()) continue;
+            if (available.isEmpty() || !filter.isEmpty() && !FilterMenu.matches(filter, available)) continue;
             // StackUtil.insert fills matching stacks before opening new slots.
             for (int pass = 0; pass < 2 && !available.isEmpty(); pass++) {
                 for (int j = 0; j < target.getSlots() && !available.isEmpty(); j++) {

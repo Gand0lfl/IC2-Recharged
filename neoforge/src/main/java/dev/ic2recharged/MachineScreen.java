@@ -69,6 +69,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @SubscribeEvent
     public static void register(RegisterMenuScreensEvent event) {
+        event.register(Machine.FILTER_MENU.get(), FilterScreen::new);
         for (var machine : Machine.values()) event.register(machine.menu.get(), MachineScreen::new);
     }
 
@@ -108,18 +109,22 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     // GuiDefaultBackground uses the outer 32 px tiles for the rim and repeats the centre.
-    private void panel(GuiGraphics g) {
+    static void panelBackground(GuiGraphics g, int leftPos, int topPos, int imageWidth, int imageHeight) {
         for (int y = -16; y < imageHeight; ) {
             int v = y < 0 ? 0 : y == imageHeight - 16 ? 64 : 32;
             int h = v == 32 ? Math.min(32, imageHeight - 16 - y) : 32;
             for (int x = -16; x < imageWidth; ) {
                 int u = x < 0 ? 0 : x == imageWidth - 16 ? 64 : 32;
                 int w = u == 32 ? Math.min(32, imageWidth - 16 - x) : 32;
-                part(g, x, y, u, v, w, h);
+                g.blit(COMMON, leftPos + x, topPos + y, u, v, w, h);
                 x += w;
             }
             y += h;
         }
+    }
+
+    private void panel(GuiGraphics g) {
+        panelBackground(g, leftPos, topPos, imageWidth, imageHeight);
         if (menu.kind() == Machine.ORE_WASHING_PLANT)
             g.blit(WASHER, leftPos + 37, topPos + 16, 37, 16, 87, 63);
         if (menu.kind() == Machine.CENTRIFUGE)

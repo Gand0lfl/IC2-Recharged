@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ic2recharged:item/upgrade/fluid_ejector"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.125
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_down"
+    },
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.25
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_up"
+    },
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.375
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_north"
+    },
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.5
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_south"
+    },
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.625
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_west"
+    },
+    {
+      "predicate": {
+        "ic2recharged:transfer_side": 0.75
+      },
+      "model": "ic2recharged:item/fluid_ejector_upgrade_east"
+    }
+  ]
+}

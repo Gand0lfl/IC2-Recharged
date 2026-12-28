@@ -316,5 +316,17 @@
   "ic2recharged.side.north": "север",
   "ic2recharged.side.south": "юг",
   "ic2recharged.side.west": "запад",
-  "ic2recharged.side.east": "восток"
+  "ic2recharged.side.east": "восток",
+  "item.ic2recharged.advanced_ejector_upgrade": "Улучшенный выталкиватель",
+  "item.ic2recharged.advanced_ejector_upgrade.tooltip": "Выталкивание предметов (%s)",
+  "item.ic2recharged.advanced_pulling_upgrade": "Улучшенный затягиватель",
+  "item.ic2recharged.advanced_pulling_upgrade.tooltip": "Затягивание предметов (%s)",
+  "item.ic2recharged.fluid_ejector_upgrade": "Выталкиватель жидкостей",
+  "item.ic2recharged.fluid_ejector_upgrade.tooltip": "Выталкивание жидкостей (%s)",
+  "item.ic2recharged.fluid_pulling_upgrade": "Затягиватель жидкостей",
+  "item.ic2recharged.fluid_pulling_upgrade.tooltip": "Затягивание жидкостей (%s)",
+  "ic2recharged.filter.meta": "Мета",
+  "ic2recharged.filter.energy": "Энергия",
+  "ic2recharged.filter.meta.tooltip": "Сравнивать метаданные с образцом. Например, различать железную и золотую пыль.",
+  "ic2recharged.filter.energy.tooltip": "Пропускать только электрические предметы с таким же зарядом, как у образца."
 }

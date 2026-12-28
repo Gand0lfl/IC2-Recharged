@@ -22,6 +22,10 @@ public final class BatteryItem extends Item {
         return stack.getOrDefault(IC2Port.EU.get(), 0.0);
     }
 
+    int legacyDamage(ItemStack stack) {
+        return spec.legacyDamage(stored(stack));
+    }
+
     float modelCharge(ItemStack stack) {
         return spec.textureLevel(stored(stack)) / 4.0F;
     }

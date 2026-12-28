@@ -316,5 +316,17 @@
   "ic2recharged.side.north": "north",
   "ic2recharged.side.south": "south",
   "ic2recharged.side.west": "west",
-  "ic2recharged.side.east": "east"
+  "ic2recharged.side.east": "east",
+  "item.ic2recharged.advanced_ejector_upgrade": "Advanced Ejector Upgrade",
+  "item.ic2recharged.advanced_ejector_upgrade.tooltip": "Eject items (%s)",
+  "item.ic2recharged.advanced_pulling_upgrade": "Advanced Pulling Upgrade",
+  "item.ic2recharged.advanced_pulling_upgrade.tooltip": "Pull items (%s)",
+  "item.ic2recharged.fluid_ejector_upgrade": "Fluid Ejector Upgrade",
+  "item.ic2recharged.fluid_ejector_upgrade.tooltip": "Eject fluids (%s)",
+  "item.ic2recharged.fluid_pulling_upgrade": "Fluid Pulling Upgrade",
+  "item.ic2recharged.fluid_pulling_upgrade.tooltip": "Pull fluids (%s)",
+  "ic2recharged.filter.meta": "Meta",
+  "ic2recharged.filter.energy": "Energy",
+  "ic2recharged.filter.meta.tooltip": "Match sample metadata, for example to distinguish iron dust from gold dust.",
+  "ic2recharged.filter.energy.tooltip": "Only allow electric items with the same charge as a sample."
 }

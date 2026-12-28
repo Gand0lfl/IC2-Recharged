@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "T T",
+    " P ",
+    "T T"
+  ],
+  "key": {
+    "T": {
+      "item": "ic2recharged:dense_tin_plate"
+    },
+    "P": {
+      "item": "ic2recharged:electric_motor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_ejector_upgrade",
+    "count": 9
+  }
+}

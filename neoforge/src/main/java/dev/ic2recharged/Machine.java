@@ -110,6 +110,12 @@ enum Machine {
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
     static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
     static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
+    static final DeferredHolder<MenuType<?>, MenuType<FilterMenu>> FILTER_MENU = MENUS.register("advanced_upgrade",
+            () -> new MenuType<>(FilterMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    static final DeferredItem<TransferUpgrade> ADVANCED_EJECTOR = ITEMS.register("advanced_ejector_upgrade", () -> new TransferUpgrade(false, true, false));
+    static final DeferredItem<TransferUpgrade> ADVANCED_PULLING = ITEMS.register("advanced_pulling_upgrade", () -> new TransferUpgrade(true, true, false));
+    static final DeferredItem<TransferUpgrade> FLUID_EJECTOR = ITEMS.register("fluid_ejector_upgrade", () -> new TransferUpgrade(false, false, true));
+    static final DeferredItem<TransferUpgrade> FLUID_PULLING = ITEMS.register("fluid_pulling_upgrade", () -> new TransferUpgrade(true, false, true));
     static final DeferredItem<TransferUpgrade> EJECTOR = ITEMS.register("ejector_upgrade", () -> new TransferUpgrade(false));
     static final DeferredItem<TransferUpgrade> PULLING = ITEMS.register("pulling_upgrade", () -> new TransferUpgrade(true));
     static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
@@ -161,6 +167,10 @@ enum Machine {
                     out.accept(SPEED.get());
                     out.accept(EJECTOR.get());
                     out.accept(PULLING.get());
+                    out.accept(ADVANCED_EJECTOR.get());
+                    out.accept(ADVANCED_PULLING.get());
+                    out.accept(FLUID_EJECTOR.get());
+                    out.accept(FLUID_PULLING.get());
                     out.accept(STORAGE.get());
                     out.accept(TRANSFORMER.get());
                     CableBlock.populate(out);

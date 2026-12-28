@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TXT",
+    " P ",
+    "T T"
+  ],
+  "key": {
+    "T": {
+      "item": "ic2recharged:dense_tin_plate"
+    },
+    "P": {
+      "item": "ic2recharged:electric_motor"
+    },
+    "X": {
+      "item": "ic2recharged:treetap"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_pulling_upgrade",
+    "count": 9
+  }
+}
