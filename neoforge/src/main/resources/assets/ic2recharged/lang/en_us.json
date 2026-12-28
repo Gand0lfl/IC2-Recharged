@@ -305,5 +305,16 @@
   "block.ic2recharged.batch_crafter": "Batch Crafter",
   "block.ic2recharged.uu_assembly_bench": "UU Assembly Bench",
   "item.ic2recharged.wrench": "Wrench",
-  "item.ic2recharged.wrench_new": "Wrench (New)"
+  "item.ic2recharged.wrench_new": "Wrench (New)",
+  "item.ic2recharged.ejector_upgrade": "Ejector Upgrade",
+  "item.ic2recharged.ejector_upgrade.tooltip": "Eject items (%s)",
+  "item.ic2recharged.pulling_upgrade": "Pulling Upgrade",
+  "item.ic2recharged.pulling_upgrade.tooltip": "Pull items (%s)",
+  "ic2recharged.side.any": "any side",
+  "ic2recharged.side.down": "down",
+  "ic2recharged.side.up": "up",
+  "ic2recharged.side.north": "north",
+  "ic2recharged.side.south": "south",
+  "ic2recharged.side.west": "west",
+  "ic2recharged.side.east": "east"
 }

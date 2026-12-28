@@ -18,6 +18,9 @@ public final class IC2Port {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TRANSFER_SIDE =
+            COMPONENTS.registerComponentType("transfer_side", b -> b.persistent(Codec.intRange(1, 6))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> EU =
             COMPONENTS.registerComponentType("eu", b -> b.persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE));

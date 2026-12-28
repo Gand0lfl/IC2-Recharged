@@ -687,6 +687,106 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void transferDirection(GameTestHelper test) {
+        var be = place(test, Machine.MACERATOR, 4);
+        var furnace = place(test, Machine.ELECTRIC_FURNACE, 5);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var stack = item("ejector_upgrade");
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, stack);
+        var pos = be.getBlockPos();
+        var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), Direction.EAST, pos, false);
+        var context = new net.minecraft.world.item.context.UseOnContext(player, hand, hit);
+        stack.getItem().useOn(context);
+        test.assertTrue(TransferUpgrade.side(stack) == 6, "East selected");
+        be.setItem(3, stack.copy());
+        be.setItem(2, new ItemStack(Items.RAW_IRON, 2));
+        run(1, be);
+        test.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(0).getCount() == 1
+                && be.getItem(2).getCount() == 1, "Opposite machine faces");
+        stack.getItem().useOn(context);
+        test.assertTrue(ItemStack.matches(stack, item("ejector_upgrade")), "Reset side and stack with fresh modules");
+        test.assertTrue(place(test, Machine.INDUCTION_FURNACE, 2).canPlaceItem(5, stack)
+                && place(test, Machine.BLAST_FURNACE, 6).canPlaceItem(6, item("pulling_upgrade")),
+                "Special furnaces accept item transfer upgrades");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void transferCycle(GameTestHelper test) {
+        var be = place(test, Machine.EXTRACTOR, 4);
+        var source = barrel(be, Direction.WEST);
+        var target = barrel(be, Direction.EAST);
+        source.setItem(0, new ItemStack(Items.DIRT));
+        source.setItem(1, item("resin").copyWithCount(5));
+        target.setItem(3, item("rubber").copyWithCount(63));
+        be.setItem(3, directed("pulling_upgrade", Direction.WEST, 2));
+        be.setItem(4, directed("ejector_upgrade", Direction.EAST, 2));
+        be.energy = 600;
+        run(1, be);
+        test.assertTrue(be.progress == 0 && be.energy == 600 && be.getItem(0).getCount() == 4
+                && source.getItem(1).getCount() == 1, "Pull four after processing, skip invalid input");
+        run(300, be);
+        test.assertTrue(be.energy == 0 && be.getItem(0).getCount() == 4 && be.getItem(2).isEmpty()
+                && target.getItem(3).getCount() == 64 && target.getItem(0).getCount() == 2,
+                "Same-tick ejection and merge before empty slots");
+        test.succeed();
+    }
+
+    private static net.minecraft.world.Container barrel(MachineEntity be, Direction side) {
+        var level = be.getLevel();
+        var pos = be.getBlockPos().relative(side);
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        return (net.minecraft.world.Container) level.getBlockEntity(pos);
+    }
+
+    private static ItemStack directed(String name, Direction side, int count) {
+        var stack = item(name).copyWithCount(count);
+        stack.set(IC2Port.TRANSFER_SIDE.get(), side.get3DDataValue() + 1);
+        return stack;
+    }
+
+    @GameTest(template = "grove")
+    public static void transferNeighbors(GameTestHelper test) {
+        var be = place(test, Machine.MACERATOR, 4);
+        var west = barrel(be, Direction.WEST);
+        var east = barrel(be, Direction.EAST);
+        be.setItem(3, item("ejector_upgrade"));
+        be.setItem(2, new ItemStack(Items.IRON_INGOT, 3));
+        run(2, be);
+        test.assertTrue(east.getItem(0).getCount() == 2 && west.getItem(0).getCount() == 1,
+                "One per neighbor, east first");
+        be.setItem(3, directed("ejector_upgrade", Direction.WEST, 3));
+        var registry = test.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registry);
+        be.clearContent();
+        be.loadWithComponents(saved, registry);
+        be.setItem(2, new ItemStack(Items.IRON_INGOT, 20));
+        run(1, be);
+        test.assertTrue(west.getItem(0).getCount() == 17 && be.getItem(2).getCount() == 4, "Saved west limit 16");
+        for (int i = 0; i < west.getContainerSize(); i++) west.setItem(i, new ItemStack(Items.STONE, 64));
+        run(1, be);
+        test.assertTrue(be.getItem(2).getCount() == 4 && east.getItem(0).getCount() == 2, "No fallback or loss");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void transferLimit(GameTestHelper test) {
+        var be = place(test, Machine.UU_ASSEMBLY_BENCH, 4);
+        var target = barrel(be, Direction.DOWN);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (MachineMenu) be.createMenu(1, player.getInventory());
+        player.getInventory().setItem(9, item("ejector_upgrade").copyWithCount(6));
+        menu.quickMoveStack(player, 34);
+        test.assertTrue(be.getItem(3).getCount() == 6, "Shift-click upgrade into assembly bench");
+        for (int i = 15; i < 20; i++) be.setItem(i, new ItemStack(Items.STONE, 64));
+        run(1, be);
+        test.assertTrue(target.getItem(3).getCount() == 64 && target.getItem(4).isEmpty()
+                && be.getItem(19).getCount() == 64, "Six upgrades capped at 256");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void dischargeAndUpgrades(GameTestHelper test) {
         var mill = place(test, Machine.MACERATOR, 4);
         var player = test.makeMockPlayer(GameType.SURVIVAL);

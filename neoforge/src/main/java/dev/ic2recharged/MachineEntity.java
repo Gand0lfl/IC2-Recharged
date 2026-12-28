@@ -168,6 +168,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     static boolean accepts(Level level, Machine machine, int slot, ItemStack stack, int tier, int mode) {
         if (stack.isEmpty()) return false;
+        if (slot >= (machine.specialFurnace() ? 5 : 3) && slot < 7 && stack.getItem() instanceof TransferUpgrade)
+            return TransferUpgrade.supported(machine);
         if (machine.batch() && slot != POWER) {
             if (slot < 3 || slot >= 7) return false;
             return machine == Machine.UU_ASSEMBLY_BENCH ? stack.is(Machine.TRANSFORMER.get()) : MachineRates.upgrade(stack);
@@ -271,6 +273,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         boolean active;
         if (be.machine.gridDevice()) active = be.tickGridDevice();
         else active = be.machine == Machine.GENERATOR ? be.generate(level) : be.process(level);
+        TransferUpgrade.tick(be);
         if (active != state.getValue(MachineBlock.LIT))
             level.setBlock(pos, state.setValue(MachineBlock.LIT, active), 3);
         if (oldEU != be.energy || oldProgress != be.progress || oldFuel != be.fuel || active)

@@ -305,5 +305,16 @@
   "block.ic2recharged.batch_crafter": "Автоматический верстак",
   "block.ic2recharged.uu_assembly_bench": "Сборочный стол для материи",
   "item.ic2recharged.wrench": "Гаечный ключ",
-  "item.ic2recharged.wrench_new": "Гаечный ключ (новый)"
+  "item.ic2recharged.wrench_new": "Гаечный ключ (новый)",
+  "item.ic2recharged.ejector_upgrade": "Улучшение «Выталкиватель»",
+  "item.ic2recharged.ejector_upgrade.tooltip": "Выталкивание предметов (%s)",
+  "item.ic2recharged.pulling_upgrade": "Улучшение «Затягиватель»",
+  "item.ic2recharged.pulling_upgrade.tooltip": "Затягивание предметов (%s)",
+  "ic2recharged.side.any": "все стороны",
+  "ic2recharged.side.down": "низ",
+  "ic2recharged.side.up": "верх",
+  "ic2recharged.side.north": "север",
+  "ic2recharged.side.south": "юг",
+  "ic2recharged.side.west": "запад",
+  "ic2recharged.side.east": "восток"
 }

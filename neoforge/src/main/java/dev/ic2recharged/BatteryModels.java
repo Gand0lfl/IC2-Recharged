@@ -14,6 +14,9 @@ public final class BatteryModels {
     @SubscribeEvent
     public static void register(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            var side = ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "transfer_side");
+            for (var module : java.util.List.of(Machine.EJECTOR, Machine.PULLING))
+                ItemProperties.register(module.get(), side, (stack, level, entity, seed) -> TransferUpgrade.side(stack) / 8F);
             var property = ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "charge");
             for (var entry : IC2Port.BATTERIES) {
                 var battery = entry.get();

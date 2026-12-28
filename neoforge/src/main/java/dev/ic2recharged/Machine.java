@@ -110,6 +110,8 @@ enum Machine {
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
     static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
     static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
+    static final DeferredItem<TransferUpgrade> EJECTOR = ITEMS.register("ejector_upgrade", () -> new TransferUpgrade(false));
+    static final DeferredItem<TransferUpgrade> PULLING = ITEMS.register("pulling_upgrade", () -> new TransferUpgrade(true));
     static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
     static final DeferredItem<Item> STORAGE = ITEMS.registerSimpleItem("energy_storage_upgrade");
     static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer_upgrade");
@@ -157,6 +159,8 @@ enum Machine {
                     out.accept(LASER.get());
                     out.accept(SINGLE.get());
                     out.accept(SPEED.get());
+                    out.accept(EJECTOR.get());
+                    out.accept(PULLING.get());
                     out.accept(STORAGE.get());
                     out.accept(TRANSFORMER.get());
                     CableBlock.populate(out);

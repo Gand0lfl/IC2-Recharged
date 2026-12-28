@@ -243,6 +243,8 @@ final class MachineMenu extends AbstractContainerMenu {
         var copy = stack.copy();
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (stack.getItem() instanceof TransferUpgrade && TransferUpgrade.supported(machine)) {
+            if (!moveItemStackTo(stack, machine.specialFurnace() ? 5 : 3, 7, false)) return ItemStack.EMPTY;
         } else if (batch != null) {
             batch.balance(owner.level(), machineSlots, stack);
             if (stack.getCount() == copy.getCount()) return ItemStack.EMPTY;
