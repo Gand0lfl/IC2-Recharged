@@ -1,0 +1,12 @@
+{
+  "parent": "ic2recharged:block/chargepad_base",
+  "textures": {
+    "particle": "ic2recharged:block/wiring/chargepad/chargepad_mfe_leftright",
+    "down": "ic2recharged:block/wiring/chargepad/chargepad_mfe_bottom",
+    "up": "ic2recharged:block/wiring/chargepad/chargepad_mfe_top",
+    "north": "ic2recharged:block/wiring/chargepad/chargepad_mfe_front",
+    "east": "ic2recharged:block/wiring/chargepad/chargepad_mfe_leftright",
+    "south": "ic2recharged:block/wiring/chargepad/chargepad_mfe_back",
+    "west": "ic2recharged:block/wiring/chargepad/chargepad_mfe_leftright"
+  }
+}

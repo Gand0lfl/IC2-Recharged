@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "RFR"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "F": {
+      "item": "ic2recharged:iron_furnace"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:electric_furnace"
+  }
+}

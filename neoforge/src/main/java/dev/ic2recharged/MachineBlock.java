@@ -1,0 +1,84 @@
+package dev.ic2recharged;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.Containers;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.level.block.state.BlockState;
+
+class MachineBlock extends AbstractFurnaceBlock {
+    private static final VoxelShape PAD = Block.box(0, 0, 0, 16, 15, 16);
+    final Machine machine;
+
+    MachineBlock(Machine machine) {
+        super(Properties.ofFullCopy(Blocks.FURNACE).strength(3, 10).sound(SoundType.METAL));
+        this.machine = machine;
+    }
+
+    @Override protected MapCodec<MachineBlock> codec() { return MapCodec.unit(this); }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return machine.pad ? PAD : super.getShape(state, level, pos, context);
+    }
+
+    @Override protected boolean isSignalSource(BlockState state) { return machine.storage(); }
+
+    @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be && be.emitting ? 15 : 0;
+    }
+
+    @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (machine.batch() && level.getBlockEntity(pos) instanceof MachineEntity crafter)
+            return crafter.progress * 15 / crafter.rates.ticks();
+        if (machine == Machine.INDUCTION_FURNACE && level.getBlockEntity(pos) instanceof MachineEntity furnace)
+            return furnace.heat * 15 / 10000;
+        if (machine.storage() && level.getBlockEntity(pos) instanceof MachineEntity be)
+            return Math.min(15, (int) (15 * be.energy / machine.capacity));
+        return super.getAnalogOutputSignal(state, level, pos);
+    }
+
+    @Override protected void openContainer(Level level, BlockPos pos, Player player) {
+        if (level.getBlockEntity(pos) instanceof MachineEntity be) player.openMenu(be);
+    }
+
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                                      net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (machine == Machine.INDUSTRIAL_WORKBENCH && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof MachineEntity be) Workbench.installTools(be, stack);
+    }
+
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new MachineEntity(pos, state);
+    }
+
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (machine == Machine.INDUSTRIAL_WORKBENCH) return null;
+        if (level.isClientSide && (machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (level.isClientSide)
+            return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
+        return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);
+    }
+
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this) || old.getValue(FACING) != state.getValue(FACING)
+                || machine.transformer && old.getValue(LIT) != state.getValue(LIT))
+            EuGrid.invalidateNetwork(level, pos);
+    }
+
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity be) {
+            EuGrid.invalidateNetwork(level, pos);
+            Containers.dropContents(level, pos, be);
+            level.updateNeighbourForOutputSignal(pos, this);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+}

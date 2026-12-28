@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:plates/obsidian"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:obsidian_dust",
+    "count": 1
+  }
+}

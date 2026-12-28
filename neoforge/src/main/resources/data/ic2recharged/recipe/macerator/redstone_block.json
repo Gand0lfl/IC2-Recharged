@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "minecraft:redstone_block"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:redstone",
+    "count": 9
+  }
+}

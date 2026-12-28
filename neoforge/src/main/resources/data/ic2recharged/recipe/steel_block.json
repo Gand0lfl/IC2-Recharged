@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:ingots/steel"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:steel_block",
+    "count": 1
+  }
+}

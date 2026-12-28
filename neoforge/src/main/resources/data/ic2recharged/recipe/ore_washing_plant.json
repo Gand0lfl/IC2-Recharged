@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "BAB",
+    "EWE"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "A": {
+      "item": "ic2recharged:machine"
+    },
+    "E": {
+      "item": "ic2recharged:electric_motor"
+    },
+    "W": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:ore_washing_plant"
+  }
+}

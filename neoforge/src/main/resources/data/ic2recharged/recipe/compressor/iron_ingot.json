@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "minecraft:iron_ingot"
+  },
+  "count": 9,
+  "result": {
+    "id": "minecraft:iron_block",
+    "count": 1
+  }
+}

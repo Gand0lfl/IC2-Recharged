@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:bronze_plate",
+    "ic2recharged:copper_plate",
+    "ic2recharged:gold_plate",
+    "ic2recharged:iron_plate",
+    "ic2recharged:lapis_plate",
+    "ic2recharged:lead_plate",
+    "ic2recharged:obsidian_plate",
+    "ic2recharged:steel_plate",
+    "ic2recharged:tin_plate"
+  ]
+}

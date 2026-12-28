@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "ic2recharged:block/resource/uranium_block_sides",
+    "end": "ic2recharged:block/resource/uranium_block_bottomtop"
+  }
+}

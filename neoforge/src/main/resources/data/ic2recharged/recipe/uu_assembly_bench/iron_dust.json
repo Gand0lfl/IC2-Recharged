@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "U U",
+    " U ",
+    "U U"
+  ],
+  "result": {
+    "id": "ic2recharged:iron_dust",
+    "count": 4
+  }
+}

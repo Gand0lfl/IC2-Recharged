@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "c:plates/lead"
+    },
+    {
+      "item": "ic2recharged:forge_hammer"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:lead_casing",
+    "count": 2
+  }
+}

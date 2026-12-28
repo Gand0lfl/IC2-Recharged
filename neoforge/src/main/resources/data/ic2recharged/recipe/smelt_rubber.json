@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ic2recharged:resin"
+  },
+  "result": {
+    "id": "ic2recharged:rubber",
+    "count": 1
+  },
+  "experience": 0.3,
+  "cookingtime": 200
+}

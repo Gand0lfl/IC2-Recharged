@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "item": "minecraft:jungle_log"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:jungle_planks",
+    "count": 6
+  },
+  "hardness": 1
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:uranium_block"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:nuclear_uranium_238",
+    "count": 9
+  }
+}

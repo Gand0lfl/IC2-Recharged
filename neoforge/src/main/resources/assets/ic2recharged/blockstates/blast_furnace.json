@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "face=wall,facing=north,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "y": 0
+    },
+    "face=wall,facing=east,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "y": 90
+    },
+    "face=wall,facing=south,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "y": 180
+    },
+    "face=wall,facing=west,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "y": 270
+    },
+    "face=wall,facing=north,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "y": 0
+    },
+    "face=wall,facing=east,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "y": 90
+    },
+    "face=wall,facing=south,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "y": 180
+    },
+    "face=wall,facing=west,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "y": 270
+    },
+    "face=floor,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "x": 270
+    },
+    "face=ceiling,lit=true": {
+      "model": "ic2recharged:block/blast_furnace_active",
+      "x": 90
+    },
+    "face=floor,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "x": 270
+    },
+    "face=ceiling,lit=false": {
+      "model": "ic2recharged:block/blast_furnace",
+      "x": 90
+    }
+  }
+}

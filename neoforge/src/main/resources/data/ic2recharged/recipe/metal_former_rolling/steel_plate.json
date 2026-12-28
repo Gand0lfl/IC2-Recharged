@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:ingots/steel"
+  },
+  "result": {
+    "id": "ic2recharged:steel_plate",
+    "count": 1
+  }
+}

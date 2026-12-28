@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BBB",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/bronze"
+    },
+    "C": {
+      "item": "ic2recharged:copper_cable_1"
+    },
+    "B": {
+      "item": "ic2recharged:advanced_re_battery"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:cesu"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "tag": "c:plates/iron"
+  },
+  "result": {
+    "id": "ic2recharged:fuel_rod",
+    "count": 1
+  }
+}

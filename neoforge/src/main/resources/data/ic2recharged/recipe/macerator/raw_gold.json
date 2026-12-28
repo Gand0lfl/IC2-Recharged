@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "minecraft:raw_gold"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:crushed_gold",
+    "count": 2
+  }
+}

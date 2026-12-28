@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "minecraft:water_bucket"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:snow_block",
+    "count": 1
+  }
+}

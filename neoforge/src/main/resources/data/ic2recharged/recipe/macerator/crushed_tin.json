@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "item": "ic2recharged:crushed_tin"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:tin_dust",
+    "count": 1
+  }
+}

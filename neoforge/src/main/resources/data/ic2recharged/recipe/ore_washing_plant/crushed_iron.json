@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:ore_washing_plant",
+  "ingredient": {
+    "item": "ic2recharged:crushed_iron"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:purified_iron",
+    "count": 1
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:small_iron_dust",
+      "count": 2
+    },
+    {
+      "id": "ic2recharged:stone_dust",
+      "count": 1
+    }
+  ],
+  "water": 1000
+}

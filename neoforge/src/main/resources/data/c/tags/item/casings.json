@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:bronze_casing",
+    "ic2recharged:copper_casing",
+    "ic2recharged:gold_casing",
+    "ic2recharged:iron_casing",
+    "ic2recharged:lead_casing",
+    "ic2recharged:steel_casing",
+    "ic2recharged:tin_casing"
+  ]
+}

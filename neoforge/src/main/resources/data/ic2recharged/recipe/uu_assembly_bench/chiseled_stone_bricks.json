@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "UU ",
+    "UU ",
+    "U  "
+  ],
+  "result": {
+    "id": "minecraft:chiseled_stone_bricks",
+    "count": 48
+  }
+}

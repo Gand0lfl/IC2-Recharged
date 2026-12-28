@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "UU ",
+    "U U",
+    " UU"
+  ],
+  "result": {
+    "id": "minecraft:emerald_ore",
+    "count": 1
+  }
+}

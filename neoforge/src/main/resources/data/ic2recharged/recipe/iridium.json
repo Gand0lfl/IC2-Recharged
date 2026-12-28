@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IAI",
+    "ADA",
+    "IAI"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iridium_ore"
+    },
+    "A": {
+      "item": "ic2recharged:alloy"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:iridium",
+    "count": 1
+  }
+}

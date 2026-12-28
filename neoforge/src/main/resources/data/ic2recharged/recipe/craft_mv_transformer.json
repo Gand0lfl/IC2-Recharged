@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "C"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "C": {
+      "item": "ic2recharged:copper_cable_1"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:mv_transformer"
+  }
+}

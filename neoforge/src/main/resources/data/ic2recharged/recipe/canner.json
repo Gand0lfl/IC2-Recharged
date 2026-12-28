@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "TMT",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "ic2recharged:tin_casing"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:canner"
+  }
+}

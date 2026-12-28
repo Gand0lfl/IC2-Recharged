@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:rubber"
+    },
+    {
+      "item": "ic2recharged:rubber"
+    },
+    {
+      "item": "ic2recharged:gold_cable_0"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:gold_cable_2",
+    "count": 1
+  }
+}

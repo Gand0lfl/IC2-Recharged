@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "tag": "c:ingots/copper"
+  },
+  "result": {
+    "id": "ic2recharged:copper_cable_0",
+    "count": 3
+  }
+}

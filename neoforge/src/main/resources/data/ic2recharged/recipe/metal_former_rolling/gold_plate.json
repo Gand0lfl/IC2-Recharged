@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "item": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "ic2recharged:gold_plate",
+    "count": 1
+  }
+}

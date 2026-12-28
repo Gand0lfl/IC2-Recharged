@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_cutting",
+  "ingredient": {
+    "tag": "c:plates/copper"
+  },
+  "result": {
+    "id": "ic2recharged:copper_cable_0",
+    "count": 2
+  }
+}

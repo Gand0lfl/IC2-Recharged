@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "D",
+    "R"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:copper_cable_1"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "D": {
+      "item": "ic2recharged:coal_dust"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:single_use_battery",
+    "count": 5
+  }
+}

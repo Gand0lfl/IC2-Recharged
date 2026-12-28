@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "minecraft:clay"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:clay_ball",
+    "count": 4
+  }
+}

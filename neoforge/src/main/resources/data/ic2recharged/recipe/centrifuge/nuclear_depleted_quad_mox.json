@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:centrifuge",
+  "ingredient": {
+    "item": "ic2recharged:nuclear_depleted_quad_mox"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:nuclear_small_plutonium",
+    "count": 4
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:nuclear_plutonium",
+      "count": 12
+    },
+    {
+      "id": "ic2recharged:iron_dust",
+      "count": 7
+    }
+  ],
+  "min_heat": 5000
+}

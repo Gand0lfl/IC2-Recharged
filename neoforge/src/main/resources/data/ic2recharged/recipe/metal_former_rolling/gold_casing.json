@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:plates/gold"
+  },
+  "result": {
+    "id": "ic2recharged:gold_casing",
+    "count": 2
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:mixed_metal_ingot",
+    "ic2recharged:bronze_ingot",
+    "ic2recharged:lead_ingot",
+    "ic2recharged:silver_ingot",
+    "ic2recharged:steel_ingot",
+    "ic2recharged:tin_ingot"
+  ]
+}

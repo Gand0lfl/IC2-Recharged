@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ic2recharged:bronze_dust"
+  },
+  "result": {
+    "id": "ic2recharged:bronze_ingot",
+    "count": 1
+  },
+  "experience": 0,
+  "cookingtime": 200
+}

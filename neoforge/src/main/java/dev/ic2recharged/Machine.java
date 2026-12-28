@@ -1,0 +1,188 @@
+package dev.ic2recharged;
+
+import java.util.Locale;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.registries.*;
+
+enum Machine {
+    IRON_FURNACE(160, 0), GENERATOR(0, 10), ELECTRIC_FURNACE(100, 3),
+    MACERATOR(300, 2), EXTRACTOR(300, 2), COMPRESSOR(300, 2), METAL_FORMER(200, 10),
+    ORE_WASHING_PLANT(500, 16), CENTRIFUGE(500, 48),
+    INDUCTION_FURNACE(4000, 15), BLAST_FURNACE(6000, 0), ELECTRIC_HEAT_GENERATOR(1, 100),
+    BLOCK_CUTTER(450, 4), SOLID_CANNER(200, 2), CANNER(200, 4),
+    INDUSTRIAL_WORKBENCH(0, 0), BATCH_CRAFTER(40, 2, 20000), UU_ASSEMBLY_BENCH(40, 2, 20000),
+    BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
+    MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
+    LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
+    HV_TRANSFORMER(3, 2048, true, false), EV_TRANSFORMER(4, 8192, true, false),
+    CHARGEPAD_BATBOX(1, 40000, false, true), CHARGEPAD_CESU(2, 300000, false, true),
+    CHARGEPAD_MFE(3, 4000000, false, true), CHARGEPAD_MFSU(4, 40000000, false, true);
+
+    final String id = name().toLowerCase(Locale.ROOT);
+    final int ticks, rate, capacity, gridTier;
+    final boolean transformer, pad;
+    DeferredBlock<MachineBlock> block;
+    DeferredHolder<RecipeType<?>, RecipeType<MachineRecipe>> type;
+    DeferredHolder<RecipeSerializer<?>, MachineRecipe.Serializer> serializer;
+
+    Machine(int ticks, int rate) {
+        this(ticks, rate, ticks == 0 ? 4000 : ticks * rate);
+    }
+
+    Machine(int ticks, int rate, int buffer) {
+        gridTier = 0;
+        transformer = pad = false;
+        this.ticks = ticks;
+        this.rate = rate;
+        capacity = buffer;
+    }
+
+    Machine(int tier, int capacity, boolean transformer, boolean pad) {
+        this.gridTier = tier;
+        this.capacity = transformer ? voltage(tier) * 8 : capacity;
+        this.transformer = transformer;
+        this.pad = pad;
+        ticks = rate = 0;
+    }
+
+    boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
+    boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
+    boolean canning() { return this == CANNER || this == SOLID_CANNER; }
+    boolean auxiliaryInput() { return canning() || this == BLOCK_CUTTER; }
+    boolean heatPort() { return this == BLAST_FURNACE || this == ELECTRIC_HEAT_GENERATOR; }
+    boolean specialFurnace() { return this == BLAST_FURNACE || this == INDUCTION_FURNACE; }
+    int slots() {
+        return switch (this) {
+            case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
+            case CENTRIFUGE -> 9;
+            case INDUSTRIAL_WORKBENCH -> 31;
+            case BATCH_CRAFTER, UU_ASSEMBLY_BENCH -> 24;
+            case BLAST_FURNACE -> 7;
+            case BLOCK_CUTTER, CANNER, SOLID_CANNER -> 8;
+            default -> electric() ? 7 : 3;
+        };
+    }
+    boolean storage() { return gridDevice() && !transformer; }
+    int modes() { return this == CANNER ? 4 : this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
+    String modeKey(int mode) {
+        if (this == CANNER) return "gui.ic2recharged.canner." + mode;
+        return "gui.ic2recharged." + (this == METAL_FORMER ? "forming" : pad ? "pad" : "storage") + "." + mode;
+    }
+    int screenHeight() { return batch() ? 206 : this == INDUSTRIAL_WORKBENCH ? 228 : this == CANNER ? 184 : pad ? 161 : storage() ? 196 : 166; }
+
+    boolean gridDevice() { return gridTier > 0; }
+    boolean twoSlots() { return this == GENERATOR || gridDevice(); }
+    boolean ports(BlockState state, Direction side) {
+        return this != INDUSTRIAL_WORKBENCH && this != IRON_FURNACE && this != BLAST_FURNACE && !(pad && side == Direction.UP);
+    }
+
+    static int voltage(int tier) { return 8 << (2 * Math.clamp(tier, 0, 13)); }
+
+    boolean electric() { return ticks > 0 && rate > 0; }
+
+    private static final String MOD = IC2Port.MOD_ID;
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD);
+    private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MOD);
+    private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
+    static final DeferredHolder<RecipeSerializer<?>, ConsumingRecipe.Serializer> CONSUMING =
+            SERIALIZERS.register("crafting_consuming", ConsumingRecipe.Serializer::new);
+    static final DeferredHolder<RecipeType<?>, RecipeType<AssemblyRecipe>> ASSEMBLY =
+            TYPES.register("uu_assembly_bench", key -> RecipeType.simple(key));
+    static final DeferredHolder<RecipeSerializer<?>, AssemblyRecipe.Serializer> ASSEMBLY_SERIALIZER =
+            SERIALIZERS.register("uu_assembly_bench", AssemblyRecipe.Serializer::new);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
+    DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
+    static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
+    static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
+    static final DeferredItem<TransferUpgrade> EJECTOR = ITEMS.register("ejector_upgrade", () -> new TransferUpgrade(false));
+    static final DeferredItem<TransferUpgrade> PULLING = ITEMS.register("pulling_upgrade", () -> new TransferUpgrade(true));
+    static final DeferredItem<Item> SPEED = ITEMS.registerSimpleItem("overclocker_upgrade");
+    static final DeferredItem<Item> STORAGE = ITEMS.registerSimpleItem("energy_storage_upgrade");
+    static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer_upgrade");
+    static final DeferredItem<Item> SINGLE = ITEMS.registerSimpleItem("single_use_battery");
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineEntity>> ENTITY =
+            ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineEntity::new,
+                    BLOCKS.getEntries().stream().map(h -> h.get()).toArray(Block[]::new)).build(null));
+
+    private static final java.util.List<DeferredHolder<RecipeType<?>, RecipeType<MachineRecipe>>> FORMING = new java.util.ArrayList<>();
+
+    RecipeType<MachineRecipe> recipes(int mode) {
+        return this == METAL_FORMER ? FORMING.get(mode).get() : type.get();
+    }
+
+    static void register(IEventBus bus) {
+        for (var machine : values()) {
+            machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
+                    (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            ITEMS.registerSimpleBlockItem(machine.block);
+            if (machine == METAL_FORMER) {
+                for (String operation : new String[]{"extruding", "rolling", "cutting"}) {
+                    String name = machine.id + "_" + operation;
+                    int mode = FORMING.size();
+                    FORMING.add(TYPES.register(name, key -> RecipeType.simple(key)));
+                    SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
+                }
+                machine.type = FORMING.getFirst();
+            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.batch() && !machine.canning() && machine != ELECTRIC_FURNACE
+                    && machine != INDUCTION_FURNACE && machine != ELECTRIC_HEAT_GENERATOR) {
+                machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
+                machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
+            }
+        }
+        TABS.register("industrial", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.ic2recharged"))
+                .icon(() -> new ItemStack(GENERATOR.block.get()))
+                .displayItems((params, out) -> {
+                    for (var machine : values()) out.accept(machine.block.get());
+                    for (var entry : IC2Port.BATTERIES) {
+                        out.accept(entry.get());
+                        out.accept(entry.get().full());
+                    }
+                    out.accept(INVERTER.get());
+                    out.accept(LASER.get());
+                    out.accept(SINGLE.get());
+                    out.accept(SPEED.get());
+                    out.accept(EJECTOR.get());
+                    out.accept(PULLING.get());
+                    out.accept(STORAGE.get());
+                    out.accept(TRANSFORMER.get());
+                    CableBlock.populate(out);
+                    Materials.populate(out);
+                }).build());
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        MENUS.register(bus);
+        TYPES.register(bus);
+        SERIALIZERS.register(bus);
+        TABS.register(bus);
+        bus.addListener(Machine::handlers);
+    }
+
+    private static void handlers(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.canner == null ? be.tank : be.canner);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
+                (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
+                    @Override public int getSlotLimit(int slot) {
+                        return be.machine == ELECTRIC_HEAT_GENERATOR ? 1 : super.getSlotLimit(slot);
+                    }
+                });
+    }
+}

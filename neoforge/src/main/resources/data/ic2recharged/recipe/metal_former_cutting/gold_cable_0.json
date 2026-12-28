@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_cutting",
+  "ingredient": {
+    "tag": "c:plates/gold"
+  },
+  "result": {
+    "id": "ic2recharged:gold_cable_0",
+    "count": 4
+  }
+}

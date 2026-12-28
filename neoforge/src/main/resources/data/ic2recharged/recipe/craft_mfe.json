@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "cCc",
+    "CMC",
+    "cCc"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "c": {
+      "item": "ic2recharged:gold_cable_2"
+    },
+    "C": {
+      "item": "ic2recharged:energy_crystal"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:mfe"
+  }
+}

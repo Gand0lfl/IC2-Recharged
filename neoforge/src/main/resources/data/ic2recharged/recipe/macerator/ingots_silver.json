@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:ingots/silver"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:silver_dust",
+    "count": 1
+  }
+}

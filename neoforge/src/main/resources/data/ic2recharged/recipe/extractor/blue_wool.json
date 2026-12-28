@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "minecraft:blue_wool"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:white_wool",
+    "count": 1
+  }
+}

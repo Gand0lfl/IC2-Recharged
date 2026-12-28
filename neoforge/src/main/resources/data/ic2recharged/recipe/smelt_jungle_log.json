@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ic2recharged:rubber_wood"
+  },
+  "result": {
+    "id": "minecraft:jungle_log",
+    "count": 1
+  },
+  "experience": 0.1,
+  "cookingtime": 200
+}

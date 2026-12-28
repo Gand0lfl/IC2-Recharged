@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "item": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "ic2recharged:iron_cable_0",
+    "count": 4
+  }
+}

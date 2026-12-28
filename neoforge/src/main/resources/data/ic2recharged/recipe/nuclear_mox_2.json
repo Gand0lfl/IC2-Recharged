@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UUU",
+    "CCC",
+    "UUU"
+  ],
+  "key": {
+    "U": {
+      "item": "ic2recharged:nuclear_uranium_238"
+    },
+    "C": {
+      "tag": "c:ingots/plutonium"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nuclear_mox",
+    "count": 1
+  }
+}

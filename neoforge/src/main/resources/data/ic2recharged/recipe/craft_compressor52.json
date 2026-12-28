@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SMS",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:compressor"
+  }
+}

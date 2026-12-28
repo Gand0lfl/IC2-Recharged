@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "tag": "minecraft:planks"
+  },
+  "count": 2,
+  "result": {
+    "id": "minecraft:stick",
+    "count": 6
+  },
+  "hardness": 1
+}

@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "item": "ic2recharged:rubber_wood"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:jungle_planks",
+    "count": 4
+  },
+  "hardness": 1
+}

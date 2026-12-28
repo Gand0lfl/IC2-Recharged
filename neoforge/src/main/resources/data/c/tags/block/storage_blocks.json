@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ic2recharged:bronze_block",
+    "ic2recharged:lead_block",
+    "ic2recharged:steel_block",
+    "ic2recharged:tin_block",
+    "ic2recharged:uranium_block",
+    "ic2recharged:silver_block"
+  ]
+}

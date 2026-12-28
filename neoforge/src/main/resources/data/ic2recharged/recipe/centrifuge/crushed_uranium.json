@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:centrifuge",
+  "ingredient": {
+    "item": "ic2recharged:crushed_uranium"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:nuclear_small_uranium_235",
+    "count": 1
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:nuclear_uranium_238",
+      "count": 4
+    },
+    {
+      "id": "ic2recharged:stone_dust",
+      "count": 1
+    }
+  ],
+  "min_heat": 3000
+}

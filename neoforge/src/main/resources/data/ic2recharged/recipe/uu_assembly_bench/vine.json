@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "U  ",
+    "U  ",
+    "U  "
+  ],
+  "result": {
+    "id": "minecraft:vine",
+    "count": 24
+  }
+}

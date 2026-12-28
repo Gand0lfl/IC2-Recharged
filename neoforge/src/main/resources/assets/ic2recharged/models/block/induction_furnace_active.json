@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/machine/processing/advanced/induction_furnace_leftright_active",
+    "down": "ic2recharged:block/machine/processing/advanced/induction_furnace_bottomtop",
+    "up": "ic2recharged:block/machine/processing/advanced/induction_furnace_bottomtop",
+    "north": "ic2recharged:block/machine/processing/advanced/induction_furnace_front_active",
+    "east": "ic2recharged:block/machine/processing/advanced/induction_furnace_leftright_active",
+    "south": "ic2recharged:block/machine/processing/advanced/induction_furnace_back",
+    "west": "ic2recharged:block/machine/processing/advanced/induction_furnace_leftright_active"
+  }
+}

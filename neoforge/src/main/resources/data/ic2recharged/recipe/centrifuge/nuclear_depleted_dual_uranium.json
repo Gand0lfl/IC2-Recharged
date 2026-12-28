@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:centrifuge",
+  "ingredient": {
+    "item": "ic2recharged:nuclear_depleted_dual_uranium"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:nuclear_small_plutonium",
+    "count": 2
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:nuclear_uranium_238",
+      "count": 8
+    },
+    {
+      "id": "ic2recharged:iron_dust",
+      "count": 3
+    }
+  ],
+  "min_heat": 4000
+}

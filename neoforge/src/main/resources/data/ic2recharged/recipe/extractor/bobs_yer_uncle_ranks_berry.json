@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:extractor",
+  "ingredient": {
+    "item": "ic2recharged:bobs_yer_uncle_ranks_berry"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:small_emerald_dust",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:ore_washing_plant",
+  "ingredient": {
+    "item": "ic2recharged:crushed_silver"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:purified_silver",
+    "count": 1
+  },
+  "byproducts": [
+    {
+      "id": "ic2recharged:small_silver_dust",
+      "count": 2
+    },
+    {
+      "id": "ic2recharged:stone_dust",
+      "count": 1
+    }
+  ],
+  "water": 1000
+}

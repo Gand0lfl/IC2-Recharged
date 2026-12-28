@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "tag": "c:ingots/tin"
+  },
+  "count": 9,
+  "result": {
+    "id": "ic2recharged:tin_block",
+    "count": 1
+  }
+}

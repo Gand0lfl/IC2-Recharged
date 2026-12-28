@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UUU",
+    "CCC",
+    "UUU"
+  ],
+  "key": {
+    "U": {
+      "item": "ic2recharged:nuclear_uranium_238"
+    },
+    "C": {
+      "item": "ic2recharged:nuclear_small_uranium_235"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nuclear_uranium",
+    "count": 1
+  }
+}

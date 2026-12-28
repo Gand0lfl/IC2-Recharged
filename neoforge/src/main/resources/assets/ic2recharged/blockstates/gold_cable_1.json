@@ -1,0 +1,138 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_core"
+      },
+      "when": {
+        "color": "0"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_core_painted"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "ic2recharged:block/gold_cable_1_north_painted",
+        "x": 90
+      }
+    }
+  ]
+}

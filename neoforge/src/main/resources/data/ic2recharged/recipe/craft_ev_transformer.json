@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " c ",
+    "CED",
+    " c "
+  ],
+  "key": {
+    "E": {
+      "item": "ic2recharged:hv_transformer"
+    },
+    "c": {
+      "item": "ic2recharged:iron_cable_3"
+    },
+    "D": {
+      "item": "ic2recharged:lapotron_crystal"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:ev_transformer"
+  }
+}

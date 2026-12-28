@@ -1,0 +1,13 @@
+{
+  "type": "ic2recharged:centrifuge",
+  "ingredient": {
+    "item": "ic2recharged:clay_dust"
+  },
+  "count": 4,
+  "result": {
+    "id": "ic2recharged:silicon_dioxide_dust",
+    "count": 1
+  },
+  "byproducts": [],
+  "min_heat": 250
+}

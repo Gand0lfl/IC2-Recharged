@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "ic2recharged:small_sulfur_dust"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:sulfur_dust",
+    "count": 1
+  }
+}

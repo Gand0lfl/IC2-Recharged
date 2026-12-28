@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "ic2recharged:coal_ball"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:coal_block",
+    "count": 1
+  }
+}

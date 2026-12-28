@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:nuclear_plutonium"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:nuclear_small_plutonium",
+    "count": 9
+  }
+}

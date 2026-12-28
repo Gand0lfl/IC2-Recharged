@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "TMT",
+    "KKK"
+  ],
+  "key": {
+    "E": {
+      "item": "ic2recharged:circuit"
+    },
+    "T": {
+      "item": "ic2recharged:tool_box"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "K": {
+      "item": "ic2recharged:coil"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:metal_former"
+  }
+}

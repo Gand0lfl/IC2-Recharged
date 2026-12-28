@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:block_cutter",
+  "ingredient": {
+    "item": "minecraft:obsidian"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:obsidian_plate",
+    "count": 4
+  },
+  "hardness": 8
+}

@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "UU ",
+    "U  ",
+    "UU "
+  ],
+  "result": {
+    "id": "minecraft:clay_ball",
+    "count": 48
+  }
+}

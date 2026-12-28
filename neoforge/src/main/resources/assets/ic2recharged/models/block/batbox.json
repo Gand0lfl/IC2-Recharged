@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "ic2recharged:block/wiring/storage/batbox_front",
+    "south": "ic2recharged:block/wiring/storage/batbox_back",
+    "east": "ic2recharged:block/wiring/storage/batbox_leftright",
+    "west": "ic2recharged:block/wiring/storage/batbox_leftright",
+    "up": "ic2recharged:block/wiring/storage/batbox_top",
+    "down": "ic2recharged:block/wiring/storage/batbox_bottom",
+    "particle": "ic2recharged:block/wiring/storage/batbox_leftright"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    " U ",
+    "   ",
+    "   "
+  ],
+  "result": {
+    "id": "minecraft:oak_log",
+    "count": 8
+  }
+}

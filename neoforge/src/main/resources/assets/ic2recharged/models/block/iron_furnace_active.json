@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "ic2recharged:block/machine/processing/basic/iron_furnace_top",
+    "down": "ic2recharged:block/machine/processing/basic/iron_furnace_bottom",
+    "north": "ic2recharged:block/machine/processing/basic/iron_furnace_front_active",
+    "south": "ic2recharged:block/machine/processing/basic/iron_furnace_leftrightback",
+    "west": "ic2recharged:block/machine/processing/basic/iron_furnace_leftrightback",
+    "east": "ic2recharged:block/machine/processing/basic/iron_furnace_leftrightback",
+    "particle": "ic2recharged:block/machine/processing/basic/iron_furnace_leftrightback"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "ic2recharged:block/generator/electric/generator_top",
+    "down": "ic2recharged:block/generator/electric/generator_bottom",
+    "north": "ic2recharged:block/generator/electric/generator_front_active",
+    "south": "ic2recharged:block/generator/electric/generator_leftrightback",
+    "west": "ic2recharged:block/generator/electric/generator_leftrightback",
+    "east": "ic2recharged:block/generator/electric/generator_leftrightback",
+    "particle": "ic2recharged:block/generator/electric/generator_leftrightback"
+  }
+}

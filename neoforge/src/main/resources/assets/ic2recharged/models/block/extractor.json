@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "ic2recharged:block/machine/processing/basic/extractor_top",
+    "down": "ic2recharged:block/machine/processing/basic/extractor_bottom",
+    "north": "ic2recharged:block/machine/processing/basic/extractor_front",
+    "south": "ic2recharged:block/machine/processing/basic/extractor_back",
+    "west": "ic2recharged:block/machine/processing/basic/extractor_leftright",
+    "east": "ic2recharged:block/machine/processing/basic/extractor_leftright",
+    "particle": "ic2recharged:block/machine/processing/basic/extractor_leftright"
+  }
+}

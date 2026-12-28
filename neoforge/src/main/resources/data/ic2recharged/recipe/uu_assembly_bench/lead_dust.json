@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "UUU",
+    "UUU",
+    "U  "
+  ],
+  "result": {
+    "id": "ic2recharged:lead_dust",
+    "count": 14
+  }
+}

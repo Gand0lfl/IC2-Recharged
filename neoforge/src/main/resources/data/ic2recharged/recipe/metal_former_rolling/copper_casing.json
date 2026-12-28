@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_rolling",
+  "ingredient": {
+    "tag": "c:plates/copper"
+  },
+  "result": {
+    "id": "ic2recharged:copper_casing",
+    "count": 2
+  }
+}

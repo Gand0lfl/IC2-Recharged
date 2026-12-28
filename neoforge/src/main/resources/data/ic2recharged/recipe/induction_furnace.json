@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "CFC",
+    "CMC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "F": {
+      "item": "ic2recharged:electric_furnace"
+    },
+    "M": {
+      "item": "ic2recharged:advanced_machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:induction_furnace",
+    "count": 1
+  }
+}

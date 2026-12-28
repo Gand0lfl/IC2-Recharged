@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CMC",
+    "RAR",
+    "RER"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:coil"
+    },
+    "R": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "ic2recharged:advanced_machine"
+    },
+    "M": {
+      "item": "ic2recharged:mining_laser"
+    },
+    "E": {
+      "item": "ic2recharged:electric_motor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:centrifuge"
+  }
+}

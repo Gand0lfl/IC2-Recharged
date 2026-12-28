@@ -1,0 +1,10 @@
+{
+  "type": "ic2recharged:metal_former_extruding",
+  "ingredient": {
+    "item": "ic2recharged:tin_casing"
+  },
+  "result": {
+    "id": "ic2recharged:tin_can",
+    "count": 1
+  }
+}

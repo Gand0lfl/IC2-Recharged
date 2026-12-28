@@ -1,0 +1,12 @@
+{
+  "type": "ic2recharged:uu_assembly_bench",
+  "pattern": [
+    "U  ",
+    "UU ",
+    "U  "
+  ],
+  "result": {
+    "id": "minecraft:bone",
+    "count": 32
+  }
+}

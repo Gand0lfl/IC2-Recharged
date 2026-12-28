@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:compressor",
+  "ingredient": {
+    "item": "minecraft:brick"
+  },
+  "count": 4,
+  "result": {
+    "id": "minecraft:bricks",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "ic2recharged:macerator",
+  "ingredient": {
+    "tag": "c:plates/iron"
+  },
+  "count": 1,
+  "result": {
+    "id": "ic2recharged:iron_dust",
+    "count": 1
+  }
+}
