@@ -854,6 +854,188 @@ public class MachineGameTests {
     }
 
     @GameTest(template = "grove")
+    public static void logisticsRecipes(GameTestHelper test) {
+        var world = test.getLevel();
+        var casing = item("iron_casing");
+        var machine = item("machine");
+        var chest = new ItemStack(Items.CHEST);
+        var eject = item("ejector_upgrade");
+        var cell = item("fluid_cell");
+        var fluid = item("fluid_ejector_upgrade");
+        var recipes = java.util.Map.of(
+                Machine.ITEM_BUFFER, java.util.List.of(casing, casing, casing, chest, machine, chest, casing, casing, casing),
+                Machine.ITEM_BUFFER_2, java.util.List.of(casing, chest, casing, casing, machine, casing, casing, chest, casing),
+                Machine.SORTING_MACHINE, java.util.List.of(eject, item("circuit"), eject, eject, machine, eject, eject, chest, eject),
+                Machine.WEIGHTED_ITEM_DISTRIBUTOR, java.util.List.of(chest, eject, chest, eject, machine, eject,
+                        chest, item("pulling_upgrade"), chest),
+                Machine.WEIGHTED_FLUID_DISTRIBUTOR, java.util.List.of(cell, fluid, cell, fluid, machine, fluid,
+                        cell, item("fluid_pulling_upgrade"), cell));
+        for (var entry : recipes.entrySet()) {
+            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, entry.getValue());
+            var recipe = world.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                    input, world).orElseThrow(() -> new AssertionError(entry.getKey().id)).value();
+            test.assertTrue(recipe.assemble(input, world.registryAccess()).is(entry.getKey().block.get().asItem()),
+                    entry.getKey().id);
+            if (entry.getKey() == Machine.WEIGHTED_FLUID_DISTRIBUTOR)
+                test.assertTrue(recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty), "Consume all cells");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void bufferRouting(GameTestHelper test) {
+        var be = place(test, Machine.ITEM_BUFFER, 4);
+        var east = barrel(be, Direction.EAST);
+        var west = barrel(be, Direction.WEST);
+        var stack = new ItemStack(Items.STONE, 6);
+        test.assertTrue(!be.canPlaceItem(48, item("pulling_upgrade"))
+                && be.canPlaceItem(49, item("advanced_ejector_upgrade")), "Large buffer ejects only");
+        test.assertTrue(!be.canPlaceItemThroughFace(24, stack, Direction.NORTH)
+                && be.canPlaceItemThroughFace(24, stack, Direction.UP), "Preferred horizontal bank");
+        be.setItem(0, stack);
+        be.setItem(24, new ItemStack(Items.DIRT));
+        test.assertTrue(!be.canTakeItemThroughFace(24, be.getItem(24), Direction.WEST), "Right bank first");
+        be.setItem(48, directed("ejector_upgrade", Direction.EAST, 1));
+        be.setItem(49, directed("ejector_upgrade", Direction.WEST, 1));
+        run(3, be);
+        test.assertTrue(east.getItem(0).getCount() == 2 && west.getItem(0).getCount() == 1, "Left right left");
+        be.removeItemNoUpdate(48);
+        run(3, be);
+        test.assertTrue(west.getItem(0).getCount() == 4 && be.canTakeItemThroughFace(24, be.getItem(24), Direction.WEST),
+                "Single upgrade every tick, fallback to left bank");
+        be.removeItemNoUpdate(24);
+        test.assertTrue(be.logistics.comparator() == 0, "Upgrades excluded from comparator");
+        for (int i = 0; i < 24; i++) be.setItem(i, new ItemStack(Items.STONE, 64));
+        test.assertTrue(be.logistics.comparator() == 8, "Half full");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void compactBuffer(GameTestHelper test) {
+        var be = place(test, Machine.ITEM_BUFFER_2, 4);
+        var west = barrel(be, Direction.WEST);
+        var east = barrel(be, Direction.EAST);
+        west.setItem(0, new ItemStack(Items.DIRT, 4));
+        be.setItem(9, directed("pulling_upgrade", Direction.WEST, 2));
+        for (int i = 10; i < 13; i++) be.setItem(i, directed("ejector_upgrade", Direction.EAST, 1));
+        run(1, be);
+        test.assertTrue(west.isEmpty() && east.getItem(0).getCount() == 3 && be.getItem(0).getCount() == 1,
+                "Compact buffer runs all four slots in order");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void sortingRoutes(GameTestHelper test) {
+        var be = place(test, Machine.SORTING_MACHINE, 4);
+        var east = barrel(be, Direction.EAST);
+        var west = barrel(be, Direction.WEST);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (LogisticsMenu) be.createMenu(1, player.getInventory());
+        var pick = net.minecraft.world.inventory.ClickType.PICKUP;
+        menu.setCarried(new ItemStack(Items.GOLD_INGOT, 6));
+        menu.clicked(50, 0, pick, player);
+        test.assertTrue(menu.getCarried().getCount() == 6 && menu.quickMoveStack(player, 50).isEmpty(), "Ghost sample");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(50, 1, pick, player);
+        test.assertTrue(menu.getSlot(50).getItem().getCount() == 3, "Halve sample");
+        be.logistics.button(Direction.WEST.ordinal());
+        var reg = test.getLevel().registryAccess();
+        var tag = be.saveWithoutMetadata(reg);
+        be.logistics.button(0);
+        be.logistics.filters.clearContent();
+        be.loadWithComponents(tag, reg);
+        test.assertTrue(be.logistics.route == Direction.WEST && be.logistics.filters.getItem(35).getCount() == 3,
+                "Route and samples restored");
+        be.setItem(0, new ItemStack(Items.GOLD_INGOT, 5));
+        be.energy = 59;
+        run(1, be);
+        test.assertTrue(east.isEmpty() && west.isEmpty() && be.energy == 59 && be.inputVoltage() == 128
+                && be.rates.capacity() == 15000 && !be.canPlaceItem(1, new ItemStack(Items.REDSTONE)), "Tier and low EU");
+        be.setItem(3, item("transformer_upgrade"));
+        be.energy = 100;
+        for (int i = 0; i < east.getContainerSize(); i++) east.setItem(i, new ItemStack(Items.STONE, 64));
+        east.setItem(0, new ItemStack(Items.GOLD_INGOT, 62));
+        run(1, be);
+        test.assertTrue(be.energy == 100 && west.isEmpty() && be.inputVoltage() == 512, "No partial batch");
+        east.setItem(0, ItemStack.EMPTY);
+        be.setItem(2, new ItemStack(Items.DIRT, 2));
+        run(1, be);
+        test.assertTrue(east.getItem(0).getCount() == 3 && west.getItem(0).is(Items.DIRT)
+                && west.getItem(0).getCount() == 1 && be.energy == 20, "3 filtered and 1 default for 80 EU");
+        run(1, be);
+        test.assertTrue(be.getItem(0).getCount() == 2 && be.energy == 0 && west.getItem(0).getCount() == 2,
+                "Short batches never spill to default");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void weightedItems(GameTestHelper test) {
+        var be = place(test, Machine.WEIGHTED_ITEM_DISTRIBUTOR, 4);
+        var east = barrel(be, Direction.EAST);
+        var west = barrel(be, Direction.WEST);
+        be.setItem(0, new ItemStack(Items.STONE, 20));
+        run(1, be);
+        var l = be.logistics;
+        test.assertTrue(east.isEmpty() && west.isEmpty() && !l.button(Direction.NORTH.ordinal()), "No default or front");
+        l.button(5);
+        l.button(10);
+        l.button(5);
+        test.assertTrue(l.priority.equals(java.util.List.of(Direction.WEST)), "Remove and compact");
+        l.button(5);
+        l.button(28);
+        var provider = test.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(provider);
+        l.priority.clear();
+        be.loadWithComponents(saved, provider);
+        test.assertTrue(l.priority.equals(java.util.List.of(Direction.EAST, Direction.WEST)), "Priority persistence");
+        for (int i = 0; i < east.getContainerSize(); i++) east.setItem(i, new ItemStack(Items.DIRT, 64));
+        east.setItem(0, new ItemStack(Items.STONE, 61));
+        run(1, be);
+        test.assertTrue(east.getItem(0).getCount() == 64 && west.getItem(0).getCount() == 17 && be.getItem(0).isEmpty(),
+                "Remainder reaches second priority");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
+    public static void weightedFluids(GameTestHelper test) {
+        var be = place(test, Machine.WEIGHTED_FLUID_DISTRIBUTOR, 4);
+        var east = place(test, Machine.CANNER, 5);
+        var west = place(test, Machine.CANNER, 3);
+        var level = test.getLevel();
+        var front = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), Direction.NORTH);
+        test.assertTrue(front != null && level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(),
+                Direction.SOUTH) == null, "Fill only through facing");
+        be.logistics.button(5);
+        be.logistics.button(10);
+        int accepted = front.fill(new FluidStack(Fluids.WATER, 1300), FluidAction.EXECUTE);
+        test.assertTrue(accepted == 1000 && front.drain(500, FluidAction.EXECUTE).isEmpty(), "One bucket input only");
+        be.setItem(0, new ItemStack(Items.BUCKET));
+        run(1, be);
+        test.assertTrue(be.getItem(1).is(Items.WATER_BUCKET) && east.canner.input.isEmpty() && west.canner.input.isEmpty(),
+                "Container before distribution");
+        be.removeItemNoUpdate(1);
+        be.setItem(0, item("fluid_cell"));
+        front.fill(new FluidStack(Fluids.WATER, 250), FluidAction.EXECUTE);
+        run(1, be);
+        test.assertTrue(be.getItem(0).is(Materials.FILLED_CELL.get()) && be.getItem(1).isEmpty()
+                && be.logistics.tank.isEmpty(), "Partial cell stays in place");
+        front.fill(new FluidStack(Fluids.WATER, 750), FluidAction.EXECUTE);
+        run(1, be);
+        test.assertTrue(be.getItem(0).isEmpty() && be.getItem(1).is(Materials.FILLED_CELL.get())
+                && be.logistics.tank.isEmpty(), "Complete cell to output");
+        front.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+        east.canner.input.setFluid(new FluidStack(Fluids.WATER, 7813));
+        var provider = level.registryAccess();
+        var saved = be.saveWithoutMetadata(provider);
+        be.logistics.tank.setFluid(FluidStack.EMPTY);
+        be.loadWithComponents(saved, provider);
+        run(1, be);
+        test.assertTrue(east.canner.input.getFluidAmount() == 8000 && west.canner.input.getFluidAmount() == 813
+                && be.logistics.tank.isEmpty(), "Distribute 187 and 813 mB after reload");
+        test.succeed();
+    }
+
+    @GameTest(template = "grove")
     public static void transferCycle(GameTestHelper test) {
         var be = place(test, Machine.EXTRACTOR, 4);
         var source = barrel(be, Direction.WEST);

@@ -1,0 +1,290 @@
+package dev.ic2recharged;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import static net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+
+final class Logistics {
+    private final MachineEntity be;
+    final int[] ports;
+    final SimpleContainer filters;
+    final List<Direction> priority = new ArrayList<>(5);
+    Direction route = Direction.DOWN;
+    private boolean left = true;
+    final FluidTank tank;
+
+    Logistics(MachineEntity be) {
+        this.be = be;
+        ports = switch (be.machine) {
+            case ITEM_BUFFER -> IntStream.range(0, 48).toArray();
+            case ITEM_BUFFER_2, WEIGHTED_ITEM_DISTRIBUTOR -> IntStream.range(0, 9).toArray();
+            case SORTING_MACHINE -> new int[]{0, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+            default -> new int[]{0, 1};
+        };
+        filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
+        tank = be.machine == Machine.WEIGHTED_FLUID_DISTRIBUTOR ? new FluidTank(1000) {
+            @Override protected void onContentsChanged() { be.setChanged(); }
+            @Override public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
+            @Override public FluidStack drain(FluidStack fluid, FluidAction action) { return FluidStack.EMPTY; }
+        } : null;
+    }
+
+    Direction facing() { return HeatPortBlock.port(be.getBlockState()); }
+
+    IFluidHandler fluidPort(Direction side) {
+        return tank != null && side == facing() ? tank : null;
+    }
+
+    void save(CompoundTag tag, HolderLookup.Provider registry) {
+        if (filters != null) {
+            tag.putByte("defaultroute", (byte) route.ordinal());
+            tag.put("filters", ContainerHelper.saveAllItems(new CompoundTag(), filters.getItems(), registry));
+        }
+        if (tank != null) tag.put("fluidTank", tank.writeToNBT(registry, new CompoundTag()));
+        if (!priority.isEmpty()) tag.putIntArray("priority", priority.stream().mapToInt(Direction::ordinal).toArray());
+    }
+
+    void load(CompoundTag tag, HolderLookup.Provider registry) {
+        if (filters != null) {
+            route = Direction.from3DDataValue(tag.getByte("defaultroute"));
+            filters.clearContent();
+            ContainerHelper.loadAllItems(tag.getCompound("filters"), filters.getItems(), registry);
+        }
+        if (tank != null) tank.readFromNBT(registry, tag.getCompound("fluidTank"));
+        priority.clear();
+        if (be.machine.weighted()) for (int id : tag.getIntArray("priority")) {
+            var dir = Direction.from3DDataValue(id);
+            if (dir != facing() && !priority.contains(dir)) priority.add(dir);
+        }
+    }
+
+    boolean button(int id) {
+        if (filters != null && id >= 0 && id < 6) route = Direction.from3DDataValue(id);
+        else if (be.machine.weighted() && id >= 0 && id < 30) {
+            var dir = Direction.from3DDataValue(id % 6);
+            if (dir == facing()) return false;
+            int row = id / 6;
+            int previous = priority.indexOf(dir);
+            priority.remove(dir);
+            if (previous != row) {
+                if (row >= priority.size()) priority.add(dir);
+                else priority.set(row, dir);
+            }
+        } else return false;
+        be.setChanged();
+        return true;
+    }
+
+    static boolean accepts(Machine machine, int slot, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return switch (machine) {
+            case ITEM_BUFFER, ITEM_BUFFER_2 -> slot < (machine == Machine.ITEM_BUFFER ? 48 : 9)
+                    || stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
+            case SORTING_MACHINE -> {
+                if (slot == 1) yield !stack.is(Items.REDSTONE) && (MachineRates.disposableEnergy(stack) > 0
+                        || stack.getItem() instanceof BatteryItem battery && battery.transfer(stack, 1, 2, false, true) > 0);
+                yield slot < 3 || slot >= 6 || stack.is(Machine.TRANSFORMER.get());
+            }
+            case WEIGHTED_FLUID_DISTRIBUTOR -> slot == 0 && fillable(stack);
+            default -> true;
+        };
+    }
+
+    private static boolean fillable(ItemStack stack) {
+        var handler = FluidUtil.getFluidHandler(stack.copyWithCount(1)).orElse(null);
+        if (handler == null) return false;
+        for (int i = 0; i < handler.getTanks(); i++)
+            if (handler.getFluidInTank(i).getAmount() < handler.getTankCapacity(i)) return true;
+        return false;
+    }
+
+    boolean insert(int slot, ItemStack stack, Direction side) {
+        if (be.machine == Machine.ITEM_BUFFER && side.getAxis().isHorizontal() && slot >= 24) return false;
+        for (int port : ports) if (slot == port) return accepts(be.machine, slot, stack);
+        return false;
+    }
+
+    boolean extract(int slot, Direction side) {
+        if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
+        if (tank != null) return slot == 1;
+        if (be.machine == Machine.ITEM_BUFFER && side.getAxis().isHorizontal() && slot >= 24)
+            for (int i = 0; i < 24; i++) if (!be.getItem(i).isEmpty()) return false;
+        for (int port : ports) if (slot == port) return true;
+        return false;
+    }
+
+    int comparator() {
+        int used = 0;
+        for (int slot : ports) used += fullness(be.getItem(slot));
+        if (filters != null) used += fullness(be.getItem(1));
+        return used == 0 ? 0 : 1 + used * 14 / (64 * (ports.length + (filters == null ? 0 : 1)));
+    }
+
+    private static int fullness(ItemStack stack) {
+        return stack.isEmpty() ? 0 : Math.min(64, stack.getCount() * 64 / stack.getMaxStackSize());
+    }
+
+    void tick() {
+        if (be.machine.weighted() && priority.remove(facing())) be.setChanged();
+        switch (be.machine) {
+            case ITEM_BUFFER -> {
+                boolean a = !be.getItem(48).isEmpty(), b = !be.getItem(49).isEmpty();
+                if (!a && !b) return;
+                if (!a || !b) left = a;
+                int index = left ? 48 : 49;
+                TransferUpgrade.tickSlots(be, index, index + 1);
+                if (a && b) left = !left;
+            }
+            case ITEM_BUFFER_2 -> TransferUpgrade.tickSlots(be, 9, 13);
+            case SORTING_MACHINE -> sort();
+            case WEIGHTED_ITEM_DISTRIBUTOR -> distribute();
+            case WEIGHTED_FLUID_DISTRIBUTOR -> moveFluid();
+            default -> throw new IllegalStateException();
+        }
+    }
+
+    private IItemHandler neighbor(Direction dir, Direction side) {
+        var pos = be.getBlockPos().relative(dir);
+        var level = be.getLevel();
+        return level.hasChunkAt(pos) ? level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side) : null;
+    }
+
+    int neighbors() {
+        int mask = 0;
+        for (var dir : TransferUpgrade.ORDER) if (neighbor(dir, dir) != null) mask |= 1 << dir.ordinal();
+        return mask;
+    }
+
+    // StackUtil.checkItemEquality ignores charge and wear, but checks other item data.
+    static boolean matches(ItemStack a, ItemStack b) {
+        if (a.isEmpty() || b.isEmpty() || !a.is(b.getItem())) return false;
+        if (ItemStack.isSameItemSameComponents(a, b)) return true;
+        var x = a.copy();
+        var y = b.copy();
+        x.remove(IC2Port.EU.get());
+        y.remove(IC2Port.EU.get());
+        x.remove(DataComponents.DAMAGE);
+        y.remove(DataComponents.DAMAGE);
+        return ItemStack.isSameItemSameComponents(x, y);
+    }
+
+    private boolean listed(ItemStack stack) {
+        for (var sample : filters.getItems()) if (matches(sample, stack)) return true;
+        return false;
+    }
+
+    private static int offer(IItemHandler target, ItemStack stack, int count, boolean simulate) {
+        return count - ItemHandlerHelper.insertItem(target, stack.copyWithCount(count), simulate).getCount();
+    }
+
+    private void sort() {
+        for (int slot : ports) {
+            if (be.energy < 20) return;
+            var stack = be.getItem(slot);
+            if (stack.isEmpty()) continue;
+            for (var dir : TransferUpgrade.ORDER) {
+                // TileEntitySortingMachine passes inv.dir itself, unlike the weighted distributor.
+                var target = neighbor(dir, dir);
+                if (target == null) continue;
+                if (dir == route) {
+                    if (listed(stack)) continue;
+                    if (offer(target, stack, 1, false) > 0) {
+                        stack.shrink(1);
+                        be.energy -= 20;
+                    }
+                    break;
+                }
+                for (int i = 0; i < 7; i++) {
+                    var sample = filters.getItem(dir.ordinal() * 7 + i);
+                    int n = sample.getCount();
+                    if (n > stack.getCount() || !matches(sample, stack) || be.energy < n * 20) continue;
+                    if (offer(target, stack, n, true) == n) {
+                        int sent = offer(target, stack, n, false);
+                        stack.shrink(sent);
+                        be.energy -= 20 * sent;
+                    }
+                    break;
+                }
+                if (stack.isEmpty()) break;
+            }
+        }
+    }
+
+    private void distribute() {
+        boolean changed = false;
+        for (var dir : priority) {
+            var target = neighbor(dir, dir.getOpposite());
+            if (target == null) continue;
+            boolean empty = true;
+            for (int slot : ports) {
+                var stack = be.getItem(slot);
+                if (stack.isEmpty() || offer(target, stack, stack.getCount(), true) <= 0) continue;
+                stack.shrink(offer(target, stack, stack.getCount(), false));
+                empty &= stack.isEmpty();
+                changed = true;
+            }
+            // Experimental only updates empty for slots accepted by this receiver.
+            if (changed && empty) break;
+        }
+        if (changed) be.setChanged();
+    }
+
+    private void consume(int amount) {
+        tank.setFluid(tank.getFluid().copyWithAmount(tank.getFluidAmount() - amount));
+        be.setChanged();
+    }
+
+    // EmptyFullToOutput keeps an incomplete single container in the input.
+    private void fillContainer() {
+        var input = be.getItem(0);
+        if (input.isEmpty()) return;
+        var handler = FluidUtil.getFluidHandler(input.copyWithCount(1)).orElse(null);
+        if (handler == null) return;
+        int filled = handler.fill(tank.getFluid().copy(), EXECUTE);
+        if (filled <= 0) return;
+        var result = handler.getContainer();
+        if (handler.fill(tank.getFluid().copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE) > 0) {
+            if (input.getCount() > 1) return;
+            be.setItem(0, result);
+        } else {
+            var output = be.getItem(1);
+            if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
+                    || output.getCount() + result.getCount() > output.getMaxStackSize())) return;
+            input.shrink(1);
+            if (output.isEmpty()) be.setItem(1, result);
+            else output.grow(result.getCount());
+        }
+        consume(filled);
+    }
+
+    private void moveFluid() {
+        if (tank.isEmpty()) return;
+        fillContainer();
+        for (var dir : priority) {
+            if (tank.isEmpty()) break;
+            var pos = be.getBlockPos().relative(dir);
+            if (!be.getLevel().hasChunkAt(pos)) continue;
+            var target = be.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, pos, dir.getOpposite());
+            if (target != null) {
+                int amount = target.fill(tank.getFluid().copy(), EXECUTE);
+                if (amount > 0) consume(amount);
+            }
+        }
+    }
+}

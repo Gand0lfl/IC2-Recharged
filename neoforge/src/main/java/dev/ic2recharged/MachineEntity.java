@@ -29,6 +29,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     final Machine machine;
     final ProcessTank tank;
     final CannerTanks canner;
+    final Logistics logistics;
     final BatchCrafter batch;
     boolean weakBlade;
     private static final int[] AUX = {INPUT, 7, OUTPUT};
@@ -55,7 +56,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     void refreshRates() {
         if (!machine.electric() || machine.specialFurnace() || machine.heatPort()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
-        for (int i = 3; i < 7; i++) {
+        for (int i = 3; i < (machine == Machine.SORTING_MACHINE ? 6 : 7); i++) {
             var stack = items.get(i);
             if (stack.is(Machine.SPEED.get())) nextSpeed += stack.getCount();
             if (stack.is(Machine.STORAGE.get())) nextStorage += stack.getCount();
@@ -75,6 +76,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         machine = ((MachineBlock) state.getBlock()).machine;
         rates = MachineRates.calculate(machine, 0, 0, 0);
         tank = machine == Machine.ORE_WASHING_PLANT || machine == Machine.BLAST_FURNACE ? new ProcessTank(this) : null;
+        logistics = machine.logistics() ? new Logistics(this) : null;
         batch = machine.batch() ? new BatchCrafter(machine) : null;
         canner = machine == Machine.CANNER ? new CannerTanks(this) : null;
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
@@ -113,6 +115,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     @Override protected void setItems(NonNullList<ItemStack> value) { items = value; }
     @Override protected Component getDefaultName() { return getBlockState().getBlock().getName(); }
     @Override protected AbstractContainerMenu createMenu(int id, Inventory player) {
+        if (logistics != null) return new LogisticsMenu(id, player, machine, this);
         return new MachineMenu(id, player, this, data);
     }
 
@@ -120,6 +123,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.saveAdditional(tag, provider);
         ContainerHelper.saveAllItems(tag, items, provider);
         tag.putDouble("EU", energy);
+        if (logistics != null) logistics.save(tag, provider);
         if (batch != null) batch.save(tag, provider);
         if (canner != null) canner.save(tag, provider);
         if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
@@ -141,6 +145,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (tank != null) tank.restore(tag.getInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water"));
         heat = tag.getInt(machine == Machine.ELECTRIC_HEAT_GENERATOR ? "HeatBuffer" : "heat");
         energy = Math.max(0, tag.getDouble("EU"));
+        if (logistics != null) logistics.load(tag, provider);
         if (batch != null) batch.load(tag, provider);
         if (canner != null) canner.load(tag, provider);
         mode = Math.clamp(tag.getInt(machine.storage() ? "redstoneMode" : "mode"), 0, machine.modes() - 1);
@@ -211,6 +216,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (logistics != null) return Logistics.accepts(machine, slot, stack);
         if (batch != null && BatchCrafter.ingredient(slot)) return batch.accepts(level, slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.accepts(this, level, slot, stack);
         if (machine.canning() && (slot == INPUT || slot == 7))
@@ -218,6 +224,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         return accepts(level, machine, slot, stack, rates.tier(), mode);
     }
     @Override public int[] getSlotsForFace(Direction side) {
+        if (logistics != null) return logistics.ports;
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
         if (batch != null) return BatchCrafter.PORTS;
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.INSERT;
@@ -245,6 +252,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (logistics != null) return logistics.insert(slot, stack, side);
         if (batch != null) return BatchCrafter.ingredient(slot) && canPlaceItem(slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return slot >= 9 && slot < 31 && canPlaceItem(slot, stack);
         int first = preferred(side);
@@ -259,6 +267,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        if (logistics != null) return logistics.extract(slot, side);
         if (batch != null) return slot == OUTPUT || slot >= 15 && slot < 24
                 && (!side.getAxis().isHorizontal() || getItem(OUTPUT).isEmpty());
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return false;
@@ -417,12 +426,17 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             var cell = getItem(POWER);
             double space = rates.capacity() - energy;
             if (space > 0 && cell.getItem() instanceof BatteryItem battery) {
-                energy += battery.transfer(cell, space, rates.tier(), false, false);
-            } else if (space > 0 && MachineRates.disposableEnergy(cell) > 0) {
+                energy += battery.transfer(cell, space, machine == Machine.SORTING_MACHINE ? 2 : rates.tier(), false, false);
+            } else if (space > 0 && MachineRates.disposableEnergy(cell) > 0
+                    && (machine != Machine.SORTING_MACHINE || !cell.is(Items.REDSTONE))) {
                 // InvSlotDischarge consumes a whole item, even if it overfills the buffer.
                 energy += MachineRates.disposableEnergy(cell);
                 cell.shrink(1);
             }
+        }
+        if (logistics != null) {
+            logistics.tick();
+            return false;
         }
         if (machine.specialFurnace() || machine.heatPort()) return ThermalMachines.tick(this);
         if (batch != null) return batch.tick(this);

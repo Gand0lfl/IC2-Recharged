@@ -24,6 +24,8 @@ enum Machine {
     INDUCTION_FURNACE(4000, 15), BLAST_FURNACE(6000, 0), ELECTRIC_HEAT_GENERATOR(1, 100),
     BLOCK_CUTTER(450, 4), SOLID_CANNER(200, 2), CANNER(200, 4),
     INDUSTRIAL_WORKBENCH(0, 0), BATCH_CRAFTER(40, 2, 20000), UU_ASSEMBLY_BENCH(40, 2, 20000),
+    ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
+    WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -58,6 +60,9 @@ enum Machine {
         ticks = rate = 0;
     }
 
+    DeferredHolder<MenuType<?>, MenuType<LogisticsMenu>> logisticsMenu;
+    boolean weighted() { return this == WEIGHTED_ITEM_DISTRIBUTOR || this == WEIGHTED_FLUID_DISTRIBUTOR; }
+    boolean logistics() { return weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -68,6 +73,11 @@ enum Machine {
         return switch (this) {
             case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
             case CENTRIFUGE -> 9;
+            case ITEM_BUFFER -> 50;
+            case ITEM_BUFFER_2 -> 13;
+            case SORTING_MACHINE -> 15;
+            case WEIGHTED_ITEM_DISTRIBUTOR -> 9;
+            case WEIGHTED_FLUID_DISTRIBUTOR -> 2;
             case INDUSTRIAL_WORKBENCH -> 31;
             case BATCH_CRAFTER, UU_ASSEMBLY_BENCH -> 24;
             case BLAST_FURNACE -> 7;
@@ -86,7 +96,7 @@ enum Machine {
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
     boolean ports(BlockState state, Direction side) {
-        return this != INDUSTRIAL_WORKBENCH && this != IRON_FURNACE && this != BLAST_FURNACE && !(pad && side == Direction.UP);
+        return (!logistics() || electric()) && this != INDUSTRIAL_WORKBENCH && this != IRON_FURNACE && this != BLAST_FURNACE && !(pad && side == Direction.UP);
     }
 
     static int voltage(int tier) { return 8 << (2 * Math.clamp(tier, 0, 13)); }
@@ -134,9 +144,11 @@ enum Machine {
 
     static void register(IEventBus bus) {
         for (var machine : values()) {
-            machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
+            if (machine.logistics()) machine.logisticsMenu = MENUS.register(machine.id, () -> new MenuType<>(
+                    (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
+            else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() ? new HeatPortBlock(machine) : new MachineBlock(machine));
             ITEMS.registerSimpleBlockItem(machine.block);
             if (machine == METAL_FORMER) {
                 for (String operation : new String[]{"extruding", "rolling", "cutting"}) {
@@ -146,7 +158,7 @@ enum Machine {
                     SERIALIZERS.register(name, () -> new MachineRecipe.Serializer(machine, mode));
                 }
                 machine.type = FORMING.getFirst();
-            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.batch() && !machine.canning() && machine != ELECTRIC_FURNACE
+            } else if (machine == BLAST_FURNACE || machine.electric() && !machine.logistics() && !machine.batch() && !machine.canning() && machine != ELECTRIC_FURNACE
                     && machine != INDUCTION_FURNACE && machine != ELECTRIC_HEAT_GENERATOR) {
                 machine.type = TYPES.register(machine.id, key -> RecipeType.simple(key));
                 machine.serializer = SERIALIZERS.register(machine.id, () -> new MachineRecipe.Serializer(machine));
@@ -187,7 +199,7 @@ enum Machine {
     }
 
     private static void handlers(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.canner == null ? be.tank : be.canner);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.logistics != null ? be.logistics.fluidPort(side) : be.canner == null ? be.tank : be.canner);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
                 (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
                     @Override public int getSlotLimit(int slot) {

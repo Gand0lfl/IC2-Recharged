@@ -20,7 +20,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 final class TransferUpgrade extends Item {
     // StackUtil$1 compares every pair of ordinary inventories as -1, reversing EnumFacing order.
-    private static final Direction[] ORDER = {Direction.EAST, Direction.WEST, Direction.SOUTH,
+    static final Direction[] ORDER = {Direction.EAST, Direction.WEST, Direction.SOUTH,
             Direction.NORTH, Direction.UP, Direction.DOWN};
     private static final Direction[] FLUID_ORDER = Direction.values();
     private final boolean pulling, advanced, fluid;
@@ -45,6 +45,7 @@ final class TransferUpgrade extends Item {
     }
 
     boolean acceptsMachine(Machine machine) {
+        if (machine.logistics()) return !fluid && (machine == Machine.ITEM_BUFFER_2 || machine == Machine.ITEM_BUFFER && !pulling);
         return fluid ? machine == Machine.CANNER || pulling && (machine == Machine.ORE_WASHING_PLANT
                 || machine == Machine.BLAST_FURNACE) : supported(machine);
     }
@@ -74,12 +75,16 @@ final class TransferUpgrade extends Item {
     }
 
     static boolean supported(Machine machine) {
-        return machine.specialFurnace() || machine.electric() && !machine.heatPort();
+        return !machine.logistics() && (machine.specialFurnace() || machine.electric() && !machine.heatPort());
     }
 
     static void tick(MachineEntity machine) {
         if (!supported(machine.machine)) return;
-        for (int i = machine.machine.specialFurnace() ? 5 : 3; i < 7; i++) {
+        tickSlots(machine, machine.machine.specialFurnace() ? 5 : 3, 7);
+    }
+
+    static void tickSlots(MachineEntity machine, int start, int end) {
+        for (int i = start; i < end; i++) {
             var stack = machine.getItem(i);
             if (!(stack.getItem() instanceof TransferUpgrade upgrade) || !upgrade.acceptsMachine(machine.machine)) continue;
             var filter = upgrade.advanced ? stack : ItemStack.EMPTY;

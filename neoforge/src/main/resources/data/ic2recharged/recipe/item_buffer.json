@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "CMC",
+    "III"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:item_buffer"
+  }
+}

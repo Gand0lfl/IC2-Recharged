@@ -328,5 +328,15 @@
   "ic2recharged.filter.meta": "Мета",
   "ic2recharged.filter.energy": "Энергия",
   "ic2recharged.filter.meta.tooltip": "Сравнивать метаданные с образцом. Например, различать железную и золотую пыль.",
-  "ic2recharged.filter.energy.tooltip": "Пропускать только электрические предметы с таким же зарядом, как у образца."
+  "ic2recharged.filter.energy.tooltip": "Пропускать только электрические предметы с таким же зарядом, как у образца.",
+  "block.ic2recharged.item_buffer": "Предметный буфер",
+  "block.ic2recharged.item_buffer_2": "Компактный предметный буфер",
+  "block.ic2recharged.sorting_machine": "Электрическая сортирующая машина",
+  "block.ic2recharged.weighted_item_distributor": "Весовой предметный распределитель",
+  "block.ic2recharged.weighted_fluid_distributor": "Весовой жидкостный распределитель",
+  "ic2recharged.priority.0": "Высший",
+  "ic2recharged.priority.2": "Приоритет",
+  "ic2recharged.priority.4": "Низший",
+  "ic2recharged.route.default": "Путь по умолчанию",
+  "ic2recharged.route.filter": "Белый список"
 }

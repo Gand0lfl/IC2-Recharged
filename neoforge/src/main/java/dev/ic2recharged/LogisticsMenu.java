@@ -1,0 +1,141 @@
+package dev.ic2recharged;
+
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+
+final class LogisticsMenu extends AbstractContainerMenu {
+    final Machine kind;
+    final int height;
+    private final MachineEntity owner;
+    private final Container inventory;
+    private final SimpleContainer samples;
+    private final int playerStart;
+    private final ContainerData data;
+
+    LogisticsMenu(int id, Inventory player, Machine kind, MachineEntity be) {
+        super(kind.logisticsMenu.get(), id);
+        this.kind = kind;
+        owner = be;
+        inventory = be == null ? new SimpleContainer(kind.slots()) : be;
+        samples = be == null ? new SimpleContainer(42) : be.logistics.filters;
+        data = be == null ? new SimpleContainerData(8) : new ContainerData() {
+            public int getCount() { return 8; }
+            public void set(int index, int value) {}
+            public int get(int index) {
+                var state = be.logistics;
+                if (kind == Machine.SORTING_MACHINE) return switch (index) {
+                    case 0 -> state.route.ordinal();
+                    case 1 -> (int) be.energy;
+                    case 2 -> state.neighbors();
+                    default -> 0;
+                };
+                if (!kind.weighted()) return 0;
+                if (index == 0) return state.facing().ordinal();
+                if (index <= 5) return index <= state.priority.size() ? state.priority.get(index - 1).ordinal() : -1;
+                if (state.tank == null) return 0;
+                return index == 6 ? state.tank.getFluidAmount() : BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
+            }
+        };
+        addDataSlots(data);
+        height = switch (kind) {
+            case ITEM_BUFFER -> 232;
+            case ITEM_BUFFER_2 -> 166;
+            case SORTING_MACHINE -> 243;
+            default -> 211;
+        };
+        switch (kind) {
+            case ITEM_BUFFER -> {
+                for (int i = 0; i < 48; i++) slot((i + 24) % 48, 8 + i / 24 * 90 + i % 4 * 18, 18 + i % 24 / 4 * 18);
+                slot(48, 35, 128);
+                slot(49, 125, 128);
+            }
+            case ITEM_BUFFER_2 -> {
+                for (int i = 0; i < 9; i++) slot(i, 62 + i % 3 * 18, 17 + i / 3 * 18);
+                for (int i = 0; i < 4; i++) slot(9 + i, 152, 8 + i * 18);
+            }
+            case SORTING_MACHINE -> {
+                slot(1, 188, 219);
+                for (int i = 0; i < 3; i++) slot(3 + i, 188, 161 + i * 18);
+                for (int i = 0; i < 11; i++) slot(i == 0 ? 0 : i == 1 ? 2 : i + 4, 8 + i * 18, 141);
+                for (int i = 0; i < 42; i++) addSlot(new Slot(samples, i, 80 + i % 7 * 18, 19 + i / 7 * 20) {
+                    @Override public boolean mayPickup(Player player) { return false; }
+                    @Override public boolean mayPlace(ItemStack stack) { return false; }
+                    @Override public ItemStack remove(int count) { return ItemStack.EMPTY; }
+                });
+            }
+            case WEIGHTED_ITEM_DISTRIBUTOR -> {
+                for (int i = 0; i < 9; i++) slot(i, 8 + i * 18, 108);
+            }
+            case WEIGHTED_FLUID_DISTRIBUTOR -> {
+                slot(0, 8, 108);
+                slot(1, 152, 108);
+            }
+        }
+        playerStart = slots.size();
+        for (int i = 0; i < 36; i++) addSlot(new Slot(player, (i + 9) % 36, 8 + 18 * (i % 9),
+                height + (i < 27 ? -82 + 18 * (i / 9) : -24)));
+    }
+
+    int value(int index) { return data.get(index); }
+
+    private void slot(int index, int x, int y) {
+        addSlot(new Slot(inventory, index, x, y) {
+            @Override public boolean mayPlace(ItemStack stack) { return Logistics.accepts(kind, index, stack); }
+        });
+    }
+
+    @Override public boolean stillValid(Player player) { return inventory.stillValid(player); }
+
+    @Override public boolean clickMenuButton(Player player, int id) {
+        return owner != null && stillValid(player) && owner.logistics.button(id);
+    }
+
+    private boolean ghost(int index) { return kind == Machine.SORTING_MACHINE && index >= 15 && index < playerStart; }
+
+    @Override public void clicked(int index, int button, ClickType type, Player player) {
+        if (!ghost(index)) {
+            super.clicked(index, button, type, player);
+            return;
+        }
+        if (type != ClickType.PICKUP || button < 0 || button > 1) return;
+        var old = samples.getItem(index - 15);
+        var held = getCarried();
+        if (held.isEmpty()) samples.setItem(index - 15, old.copyWithCount(button == 0 ? 0 : old.getCount() / 2));
+        else {
+            int n = button == 0 ? held.getCount() : 1;
+            if (Logistics.matches(old, held)) n += old.getCount();
+            else if (!old.isEmpty()) n = held.getCount();
+            samples.setItem(index - 15, held.copyWithCount(Math.min(n, held.getMaxStackSize())));
+        }
+        inventory.setChanged();
+    }
+
+    @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return !ghost(slot.index); }
+
+    @Override public ItemStack quickMoveStack(Player player, int index) {
+        if (ghost(index)) return ItemStack.EMPTY;
+        var slot = slots.get(index);
+        var stack = slot.getItem();
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        var copy = stack.copy();
+        if (index < playerStart) {
+            if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
+        } else {
+            int end = kind.slots();
+            int upgrades = kind == Machine.ITEM_BUFFER ? 48 : kind == Machine.ITEM_BUFFER_2 ? 9 : end;
+            if (upgrades < end && slots.get(upgrades).mayPlace(stack)) {
+                if (!moveItemStackTo(stack, upgrades, end, false)) return ItemStack.EMPTY;
+            } else if (!moveItemStackTo(stack, 0, upgrades, false)) return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return copy;
+    }
+}

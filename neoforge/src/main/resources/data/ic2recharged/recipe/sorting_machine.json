@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UBU",
+    "UMU",
+    "UCU"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "B": {
+      "item": "ic2recharged:circuit"
+    },
+    "U": {
+      "item": "ic2recharged:ejector_upgrade"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:sorting_machine"
+  }
+}

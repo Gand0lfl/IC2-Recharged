@@ -1,0 +1,25 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "CUC",
+    "UMU",
+    "CIC"
+  ],
+  "key": {
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "U": {
+      "item": "ic2recharged:fluid_ejector_upgrade"
+    },
+    "I": {
+      "item": "ic2recharged:fluid_pulling_upgrade"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:weighted_fluid_distributor"
+  }
+}

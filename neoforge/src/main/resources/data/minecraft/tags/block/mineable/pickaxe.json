@@ -45,6 +45,11 @@
     "ic2recharged:canner",
     "ic2recharged:industrial_workbench",
     "ic2recharged:batch_crafter",
-    "ic2recharged:uu_assembly_bench"
+    "ic2recharged:uu_assembly_bench",
+    "ic2recharged:item_buffer",
+    "ic2recharged:item_buffer_2",
+    "ic2recharged:sorting_machine",
+    "ic2recharged:weighted_item_distributor",
+    "ic2recharged:weighted_fluid_distributor"
   ]
 }

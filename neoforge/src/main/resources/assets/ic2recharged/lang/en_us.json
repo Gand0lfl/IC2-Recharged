@@ -328,5 +328,15 @@
   "ic2recharged.filter.meta": "Meta",
   "ic2recharged.filter.energy": "Energy",
   "ic2recharged.filter.meta.tooltip": "Match sample metadata, for example to distinguish iron dust from gold dust.",
-  "ic2recharged.filter.energy.tooltip": "Only allow electric items with the same charge as a sample."
+  "ic2recharged.filter.energy.tooltip": "Only allow electric items with the same charge as a sample.",
+  "block.ic2recharged.item_buffer": "Item Buffer",
+  "block.ic2recharged.item_buffer_2": "Compact Item Buffer",
+  "block.ic2recharged.sorting_machine": "Electric Sorting Machine",
+  "block.ic2recharged.weighted_item_distributor": "Weighted Item Distributor",
+  "block.ic2recharged.weighted_fluid_distributor": "Weighted Fluid Distributor",
+  "ic2recharged.priority.0": "Highest",
+  "ic2recharged.priority.2": "Priority",
+  "ic2recharged.priority.4": "Lowest",
+  "ic2recharged.route.default": "Default Route",
+  "ic2recharged.route.filter": "White List"
 }

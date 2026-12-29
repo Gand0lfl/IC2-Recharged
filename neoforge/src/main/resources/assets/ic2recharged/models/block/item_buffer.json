@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/machine/misc/item_buffer_left",
+    "down": "ic2recharged:block/machine/misc/item_buffer_bottomtop",
+    "up": "ic2recharged:block/machine/misc/item_buffer_bottomtop",
+    "north": "ic2recharged:block/machine/misc/item_buffer_frontback",
+    "east": "ic2recharged:block/machine/misc/item_buffer_left",
+    "south": "ic2recharged:block/machine/misc/item_buffer_frontback",
+    "west": "ic2recharged:block/machine/misc/item_buffer_right"
+  }
+}
