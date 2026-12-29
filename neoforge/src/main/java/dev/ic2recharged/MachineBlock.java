@@ -18,7 +18,8 @@ class MachineBlock extends AbstractFurnaceBlock {
     final Machine machine;
 
     MachineBlock(Machine machine) {
-        super(Properties.ofFullCopy(Blocks.FURNACE).strength(3, 10).sound(SoundType.METAL));
+        super(machine.box() ? StorageBoxItem.properties(machine)
+                : Properties.ofFullCopy(Blocks.FURNACE).strength(3, 10).sound(SoundType.METAL));
         this.machine = machine;
     }
 
@@ -61,7 +62,7 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (machine == Machine.INDUSTRIAL_WORKBENCH) return null;
+        if (machine.box() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
         if (level.isClientSide && (machine.logistics() || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
@@ -78,6 +79,12 @@ class MachineBlock extends AbstractFurnaceBlock {
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity be) {
             EuGrid.invalidateNetwork(level, pos);
+            // The loot table copies CONTAINER. Keep the removed entity intact until loot is evaluated.
+            if (machine.box()) {
+                level.removeBlockEntity(pos);
+                level.updateNeighbourForOutputSignal(pos, this);
+                return;
+            }
             Containers.dropContents(level, pos, be);
             level.updateNeighbourForOutputSignal(pos, this);
         }

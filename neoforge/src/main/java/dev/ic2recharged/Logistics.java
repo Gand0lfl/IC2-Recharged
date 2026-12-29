@@ -31,14 +31,14 @@ final class Logistics {
 
     Logistics(MachineEntity be) {
         this.be = be;
-        ports = switch (be.machine) {
+        ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
             case ITEM_BUFFER -> IntStream.range(0, 48).toArray();
             case ITEM_BUFFER_2, WEIGHTED_ITEM_DISTRIBUTOR -> IntStream.range(0, 9).toArray();
             case SORTING_MACHINE -> new int[]{0, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14};
             default -> new int[]{0, 1};
         };
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
-        tank = be.machine == Machine.WEIGHTED_FLUID_DISTRIBUTOR ? new FluidTank(1000) {
+        tank = be.machine.liquidRouter() ? new FluidTank(1000) {
             @Override protected void onContentsChanged() { be.setChanged(); }
             @Override public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
             @Override public FluidStack drain(FluidStack fluid, FluidAction action) { return FluidStack.EMPTY; }
@@ -48,7 +48,7 @@ final class Logistics {
     Direction facing() { return HeatPortBlock.port(be.getBlockState()); }
 
     IFluidHandler fluidPort(Direction side) {
-        return tank != null && side == facing() ? tank : null;
+        return tank != null && side != null && ((side == facing()) != (be.mode == 1)) ? tank : null;
     }
 
     void save(CompoundTag tag, HolderLookup.Provider registry) {
@@ -75,7 +75,10 @@ final class Logistics {
     }
 
     boolean button(int id) {
-        if (filters != null && id >= 0 && id < 6) route = Direction.from3DDataValue(id);
+        if (be.machine == Machine.FLUID_DISTRIBUTOR && id == 1) {
+            be.mode ^= 1;
+            be.getLevel().invalidateCapabilities(be.getBlockPos());
+        } else if (filters != null && id >= 0 && id < 6) route = Direction.from3DDataValue(id);
         else if (be.machine.weighted() && id >= 0 && id < 30) {
             var dir = Direction.from3DDataValue(id % 6);
             if (dir == facing()) return false;
@@ -101,7 +104,7 @@ final class Logistics {
                         || stack.getItem() instanceof BatteryItem battery && battery.transfer(stack, 1, 2, false, true) > 0);
                 yield slot < 3 || slot >= 6 || stack.is(Machine.TRANSFORMER.get());
             }
-            case WEIGHTED_FLUID_DISTRIBUTOR -> slot == 0 && fillable(stack);
+            case FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR -> slot == 0 && fillable(stack);
             default -> true;
         };
     }
@@ -154,7 +157,7 @@ final class Logistics {
             case ITEM_BUFFER_2 -> TransferUpgrade.tickSlots(be, 9, 13);
             case SORTING_MACHINE -> sort();
             case WEIGHTED_ITEM_DISTRIBUTOR -> distribute();
-            case WEIGHTED_FLUID_DISTRIBUTOR -> moveFluid();
+            case FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR -> moveFluid();
             default -> throw new IllegalStateException();
         }
     }
@@ -276,6 +279,11 @@ final class Logistics {
     private void moveFluid() {
         if (tank.isEmpty()) return;
         fillContainer();
+        if (tank.isEmpty()) return;
+        if (be.machine == Machine.FLUID_DISTRIBUTOR) {
+            splitFluid();
+            return;
+        }
         for (var dir : priority) {
             if (tank.isEmpty()) break;
             var pos = be.getBlockPos().relative(dir);
@@ -285,6 +293,40 @@ final class Logistics {
                 int amount = target.fill(tank.getFluid().copy(), EXECUTE);
                 if (amount > 0) consume(amount);
             }
+        }
+    }
+
+    private void splitFluid() {
+        var receivers = new java.util.EnumMap<Direction, IFluidHandler>(Direction.class);
+        int accepted = 0;
+        var level = be.getLevel();
+        for (var dir : Direction.values()) {
+            if ((dir == facing()) != (be.mode == 1)) continue;
+            var pos = be.getBlockPos().relative(dir);
+            if (!level.hasChunkAt(pos)) continue;
+            var target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, dir.getOpposite());
+            if (target == null) continue;
+            if (be.mode == 1) {
+                consume(target.fill(tank.getFluid().copy(), EXECUTE));
+                return;
+            }
+            int amount = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE);
+            if (amount > 0) {
+                receivers.put(dir, target);
+                accepted += amount;
+            }
+        }
+        while (!receivers.isEmpty() && accepted > 0 && !tank.isEmpty()) {
+            int share = Math.min(accepted, tank.getFluidAmount()) / receivers.size();
+            var it = receivers.values().iterator();
+            while (it.hasNext() && !tank.isEmpty() && accepted > 0) {
+                int offered = Math.min(share == 0 ? accepted : share, tank.getFluidAmount());
+                int sent = it.next().fill(tank.getFluid().copyWithAmount(offered), EXECUTE);
+                if (sent > 0) consume(sent);
+                accepted -= sent;
+                if (sent < offered) it.remove();
+            }
+            if (share == 0) break;
         }
     }
 }

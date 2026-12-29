@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "C C",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "C": {
+      "item": "ic2recharged:iron_casing"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:iron_storage_box",
+    "count": 1
+  }
+}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "ic2recharged:rubber_wood"
+    "ic2recharged:rubber_wood",
+    "ic2recharged:wooden_storage_box"
   ]
 }

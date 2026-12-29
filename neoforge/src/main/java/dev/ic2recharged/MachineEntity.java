@@ -436,7 +436,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         }
         if (logistics != null) {
             logistics.tick();
-            return false;
+            return machine == Machine.FLUID_DISTRIBUTOR && mode == 1;
         }
         if (machine.specialFurnace() || machine.heatPort()) return ThermalMachines.tick(this);
         if (batch != null) return batch.tick(this);

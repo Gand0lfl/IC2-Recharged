@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "   ",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:steel_plate"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:steel_pipe_medium",
+    "count": 2
+  }
+}

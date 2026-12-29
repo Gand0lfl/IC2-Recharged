@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/machine/fluid/fluid_distributor_leftrightback",
+    "down": "ic2recharged:block/machine/fluid/fluid_distributor_bottomtop",
+    "up": "ic2recharged:block/machine/fluid/fluid_distributor_bottomtop",
+    "north": "ic2recharged:block/machine/fluid/fluid_distributor_front",
+    "east": "ic2recharged:block/machine/fluid/fluid_distributor_leftrightback",
+    "south": "ic2recharged:block/machine/fluid/fluid_distributor_leftrightback",
+    "west": "ic2recharged:block/machine/fluid/fluid_distributor_leftrightback"
+  }
+}

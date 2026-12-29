@@ -19,6 +19,11 @@ final class Materials {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(IC2Port.MOD_ID);
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, IC2Port.MOD_ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, IC2Port.MOD_ID);
+    static final DeferredItem<Item> NEW_WRENCH = ITEMS.registerSimpleItem("wrench_new", new Item.Properties().durability(120));
+    static final DeferredHolder<SoundEvent, SoundEvent> WRENCH_SOUND = SOUNDS.register("tools.wrench",
+            id -> SoundEvent.createVariableRangeEvent(id));
+    static final DeferredHolder<SoundEvent, SoundEvent> CROWBAR_SOUND = SOUNDS.register("tools.crowbar",
+            id -> SoundEvent.createVariableRangeEvent(id));
     static final DeferredHolder<SoundEvent, SoundEvent> EAT = SOUNDS.register("tools.eat",
             id -> SoundEvent.createVariableRangeEvent(id));
     static final DeferredHolder<SoundEvent, SoundEvent> TAP_SOUND = SOUNDS.register("tools.treetap",
@@ -50,7 +55,6 @@ final class Materials {
     static void register(IEventBus bus) {
         MaterialList.blocks();
         ITEMS.registerSimpleItem("wrench", new Item.Properties().durability(120));
-        ITEMS.registerSimpleItem("wrench_new", new Item.Properties().durability(120));
         ITEMS.register("tool_box", () -> new Item(new Item.Properties().stacksTo(1)));
         var fence = BLOCKS.register("iron_fence", () -> new FenceBlock(Properties.ofFullCopy(Blocks.IRON_BARS).strength(5, 10)) {
             @Override public boolean connectsTo(BlockState state, boolean solid, Direction side) {

@@ -1,0 +1,140 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "down": "0|3",
+        "up": "0|3",
+        "north": "0|3",
+        "south": "0|3",
+        "west": "0|3",
+        "east": "0|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_closed"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "1|2"
+          },
+          {
+            "up": "1|2"
+          },
+          {
+            "north": "1|2"
+          },
+          {
+            "south": "1|2"
+          },
+          {
+            "west": "1|2"
+          },
+          {
+            "east": "1|2"
+          }
+        ]
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_center"
+      }
+    },
+    {
+      "when": {
+        "down": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_down"
+      }
+    },
+    {
+      "when": {
+        "down": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_down"
+      }
+    },
+    {
+      "when": {
+        "up": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_up"
+      }
+    },
+    {
+      "when": {
+        "up": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_up"
+      }
+    },
+    {
+      "when": {
+        "north": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_north"
+      }
+    },
+    {
+      "when": {
+        "north": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_north"
+      }
+    },
+    {
+      "when": {
+        "south": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_south"
+      }
+    },
+    {
+      "when": {
+        "south": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_south"
+      }
+    },
+    {
+      "when": {
+        "west": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_west"
+      }
+    },
+    {
+      "when": {
+        "west": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_west"
+      }
+    },
+    {
+      "when": {
+        "east": "1|2"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/tiny_east"
+      }
+    },
+    {
+      "when": {
+        "east": "2|3"
+      },
+      "apply": {
+        "model": "ic2recharged:block/transport/cover_east"
+      }
+    }
+  ]
+}

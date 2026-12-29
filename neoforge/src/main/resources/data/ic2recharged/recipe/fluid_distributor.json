@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "UUU",
+    "UMU",
+    "CCC"
+  ],
+  "key": {
+    "U": {
+      "item": "ic2recharged:fluid_ejector_upgrade"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_distributor",
+    "count": 1
+  }
+}

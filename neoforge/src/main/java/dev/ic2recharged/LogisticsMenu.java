@@ -35,7 +35,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
                     case 2 -> state.neighbors();
                     default -> 0;
                 };
-                if (!kind.weighted()) return 0;
+                if (kind == Machine.FLUID_DISTRIBUTOR && index < 6) return index == 0 ? be.mode : 0;
+                if (!kind.weighted() && !kind.liquidRouter()) return 0;
                 if (index == 0) return state.facing().ordinal();
                 if (index <= 5) return index <= state.priority.size() ? state.priority.get(index - 1).ordinal() : -1;
                 if (state.tank == null) return 0;
@@ -44,12 +45,23 @@ final class LogisticsMenu extends AbstractContainerMenu {
         };
         addDataSlots(data);
         height = switch (kind) {
+            case WOODEN_STORAGE_BOX -> 166;
+            case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
+            case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
+            case FLUID_DISTRIBUTOR -> 184;
             case ITEM_BUFFER -> 232;
             case ITEM_BUFFER_2 -> 166;
             case SORTING_MACHINE -> 243;
             default -> 211;
         };
-        switch (kind) {
+        if (kind.box()) {
+            int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
+            for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
+        } else switch (kind) {
+            case FLUID_DISTRIBUTOR -> {
+                slot(0, 9, 54);
+                slot(1, 9, 72);
+            }
             case ITEM_BUFFER -> {
                 for (int i = 0; i < 48; i++) slot((i + 24) % 48, 8 + i / 24 * 90 + i % 4 * 18, 18 + i % 24 / 4 * 18);
                 slot(48, 35, 128);
@@ -78,7 +90,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
             }
         }
         playerStart = slots.size();
-        for (int i = 0; i < 36; i++) addSlot(new Slot(player, (i + 9) % 36, 8 + 18 * (i % 9),
+        for (int i = 0; i < 36; i++) addSlot(new Slot(player, (i + 9) % 36, (kind == Machine.IRIDIUM_STORAGE_BOX ? 89 : 8) + 18 * (i % 9),
                 height + (i < 27 ? -82 + 18 * (i / 9) : -24)));
     }
 

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " DB",
+    "DBD",
+    "BD "
+  ],
+  "key": {
+    "D": {
+      "tag": "c:dyes/red"
+    },
+    "B": {
+      "item": "ic2recharged:bronze_ingot"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:crowbar",
+    "count": 1
+  }
+}

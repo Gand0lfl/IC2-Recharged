@@ -51,6 +51,7 @@ public final class IC2Port {
         COMPONENTS.register(bus);
         ITEMS.register(bus);
         CableBlock.register(bus);
+        FluidPipe.register(bus);
         Machine.register(bus);
         EuGrid.register();
     }

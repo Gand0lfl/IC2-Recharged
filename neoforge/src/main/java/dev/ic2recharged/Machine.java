@@ -26,6 +26,8 @@ enum Machine {
     INDUSTRIAL_WORKBENCH(0, 0), BATCH_CRAFTER(40, 2, 20000), UU_ASSEMBLY_BENCH(40, 2, 20000),
     ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
     WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
+    FLUID_DISTRIBUTOR(0, 0), WOODEN_STORAGE_BOX(0, 0), IRON_STORAGE_BOX(0, 0),
+    BRONZE_STORAGE_BOX(0, 0), STEEL_STORAGE_BOX(0, 0), IRIDIUM_STORAGE_BOX(0, 0),
     BATBOX(1, 40000, false, false), CESU(2, 300000, false, false),
     MFE(3, 4000000, false, false), MFSU(4, 40000000, false, false),
     LV_TRANSFORMER(1, 128, true, false), MV_TRANSFORMER(2, 512, true, false),
@@ -62,7 +64,9 @@ enum Machine {
 
     DeferredHolder<MenuType<?>, MenuType<LogisticsMenu>> logisticsMenu;
     boolean weighted() { return this == WEIGHTED_ITEM_DISTRIBUTOR || this == WEIGHTED_FLUID_DISTRIBUTOR; }
-    boolean logistics() { return weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
+    boolean box() { return id.endsWith("_storage_box"); }
+    boolean liquidRouter() { return this == FLUID_DISTRIBUTOR || this == WEIGHTED_FLUID_DISTRIBUTOR; }
+    boolean logistics() { return box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -77,7 +81,11 @@ enum Machine {
             case ITEM_BUFFER_2 -> 13;
             case SORTING_MACHINE -> 15;
             case WEIGHTED_ITEM_DISTRIBUTOR -> 9;
-            case WEIGHTED_FLUID_DISTRIBUTOR -> 2;
+            case WEIGHTED_FLUID_DISTRIBUTOR, FLUID_DISTRIBUTOR -> 2;
+            case WOODEN_STORAGE_BOX -> 27;
+            case BRONZE_STORAGE_BOX, IRON_STORAGE_BOX -> 45;
+            case STEEL_STORAGE_BOX -> 63;
+            case IRIDIUM_STORAGE_BOX -> 126;
             case INDUSTRIAL_WORKBENCH -> 31;
             case BATCH_CRAFTER, UU_ASSEMBLY_BENCH -> 24;
             case BLAST_FURNACE -> 7;
@@ -86,7 +94,7 @@ enum Machine {
         };
     }
     boolean storage() { return gridDevice() && !transformer; }
-    int modes() { return this == CANNER ? 4 : this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
+    int modes() { return this == FLUID_DISTRIBUTOR ? 2 : this == CANNER ? 4 : this == METAL_FORMER ? 3 : pad ? 2 : storage() ? 7 : 1; }
     String modeKey(int mode) {
         if (this == CANNER) return "gui.ic2recharged.canner." + mode;
         return "gui.ic2recharged." + (this == METAL_FORMER ? "forming" : pad ? "pad" : "storage") + "." + mode;
@@ -148,8 +156,9 @@ enum Machine {
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
             else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() ? new HeatPortBlock(machine) : new MachineBlock(machine));
-            ITEMS.registerSimpleBlockItem(machine.block);
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
+            else ITEMS.registerSimpleBlockItem(machine.block);
             if (machine == METAL_FORMER) {
                 for (String operation : new String[]{"extruding", "rolling", "cutting"}) {
                     String name = machine.id + "_" + operation;
@@ -186,6 +195,7 @@ enum Machine {
                     out.accept(STORAGE.get());
                     out.accept(TRANSFORMER.get());
                     CableBlock.populate(out);
+                    FluidPipe.populate(out);
                     Materials.populate(out);
                 }).build());
         BLOCKS.register(bus);

@@ -24,7 +24,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
 
     LogisticsScreen(LogisticsMenu menu, Inventory player, Component title) {
         super(menu, player, title);
-        imageWidth = menu.kind == Machine.SORTING_MACHINE ? 212 : 176;
+        imageWidth = menu.kind == Machine.IRIDIUM_STORAGE_BOX ? 338 : menu.kind == Machine.SORTING_MACHINE ? 212 : 176;
         imageHeight = menu.height;
         background = texture("gui" + menu.kind.id.replace("_", ""));
     }
@@ -45,6 +45,10 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     private void send(int id) { minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id); }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (menu.kind == Machine.FLUID_DISTRIBUTOR && button == 0 && isHovering(117, 58, 19, 9, x, y)) {
+            send(1);
+            return true;
+        }
         if (menu.kind == Machine.SORTING_MACHINE && button == 0) {
             for (int i = 0; i < 6; i++) if (isHovering(42, 18 + i * 20, 18, 18, x, y)) {
                 send(i);
@@ -60,7 +64,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        if (menu.kind == Machine.ITEM_BUFFER_2) {
+        if (menu.kind.box() || menu.kind == Machine.ITEM_BUFFER_2) {
             MachineScreen.panelBackground(g, leftPos, topPos, imageWidth, imageHeight);
             for (var slot : menu.slots) g.blit(COMMON, leftPos + slot.x - 1, topPos + slot.y - 1, 103, 7, 18, 18);
             return;
@@ -75,15 +79,19 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             int h = Math.clamp(Math.round(13F * menu.value(1) / 15000), 0, 13);
             g.blit(COMMON, leftPos + 174, topPos + 233 - h, 116, 78 - h, 7, h);
         }
-        if (menu.kind == Machine.WEIGHTED_FLUID_DISTRIBUTOR && menu.value(6) > 0) {
+        if (menu.kind.liquidRouter() && menu.value(6) > 0) {
             var stack = fluid();
             var ext = IClientFluidTypeExtensions.of(stack.getFluid());
             var sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ext.getStillTexture(stack));
             int color = ext.getTintColor(stack);
-            int x = leftPos + 33, y = topPos + 111;
-            g.enableScissor(x, y, x + 110, y + 10);
+            boolean plain = menu.kind == Machine.FLUID_DISTRIBUTOR;
+            int x = leftPos + (plain ? 29 : 33), y = topPos + (plain ? 38 : 111);
+            int w = plain ? 55 : 110, h = plain ? 47 : 10;
+            int pixels = Math.max(1, h * menu.value(6) / 1000);
+            g.enableScissor(x, y + h - pixels, x + w, y + h);
             g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);
-            for (int i = 0; i < 110; i += 16) g.blit(x + i, y + 10 - Math.max(1, menu.value(6) / 100), 0, 16, 16, sprite);
+            for (int i = 0; i < w; i += 16) for (int j = 0; j < pixels; j += 16)
+                g.blit(x + i, y + h - 16 - j, 0, 16, 16, sprite);
             g.setColor(1, 1, 1, 1);
             g.disableScissor();
         }
@@ -97,8 +105,18 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         g.pose().scale(scale, scale, 1);
         g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
         g.pose().popPose();
-        if (menu.kind == Machine.ITEM_BUFFER_2)
-            g.drawString(font, playerInventoryTitle, 8, 72, 0x404040, false);
+        if (menu.kind.box() || menu.kind == Machine.ITEM_BUFFER_2)
+            g.drawString(font, playerInventoryTitle, menu.kind == Machine.IRIDIUM_STORAGE_BOX ? 89 : 8, imageHeight - 94, 0x404040, false);
+        if (menu.kind == Machine.FLUID_DISTRIBUTOR) {
+            g.drawString(font, Component.translatable("ic2recharged.router.info"), 112, 47, 0x57c60a, false);
+            var label = Component.translatable("ic2recharged.router.mode" + menu.value(0));
+            float zoom = Math.min(1F, 63F / Math.max(1, font.width(label)));
+            g.pose().pushPose();
+            g.pose().translate(126, 71, 0);
+            g.pose().scale(zoom, zoom, 1);
+            g.drawString(font, label, -font.width(label) / 2, 0, 0x57c60a, false);
+            g.pose().popPose();
+        }
         if (menu.kind.weighted()) {
             for (int i = 0; i < 5; i++) {
                 var text = i % 2 == 1 ? Component.literal(i == 1 ? "↑" : "↓")
@@ -122,7 +140,8 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             if (isHovering(174, 220, 13, 14, x, y))
                 g.renderTooltip(font, Component.literal(menu.value(1) + " / 15000 EU"), x, y);
         }
-        if (menu.kind == Machine.WEIGHTED_FLUID_DISTRIBUTOR && isHovering(33, 111, 110, 10, x, y))
+        if (menu.kind == Machine.WEIGHTED_FLUID_DISTRIBUTOR && isHovering(33, 111, 110, 10, x, y)
+                || menu.kind == Machine.FLUID_DISTRIBUTOR && isHovering(29, 38, 55, 47, x, y))
             g.renderTooltip(font, Component.literal(menu.value(6) + " / 1000 mB"), x, y);
     }
 }

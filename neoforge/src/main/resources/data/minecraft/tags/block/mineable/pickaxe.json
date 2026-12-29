@@ -50,6 +50,19 @@
     "ic2recharged:item_buffer_2",
     "ic2recharged:sorting_machine",
     "ic2recharged:weighted_item_distributor",
-    "ic2recharged:weighted_fluid_distributor"
+    "ic2recharged:weighted_fluid_distributor",
+    "ic2recharged:iron_storage_box",
+    "ic2recharged:bronze_storage_box",
+    "ic2recharged:steel_storage_box",
+    "ic2recharged:iridium_storage_box",
+    "ic2recharged:fluid_distributor",
+    "ic2recharged:bronze_pipe_tiny",
+    "ic2recharged:steel_pipe_tiny",
+    "ic2recharged:bronze_pipe_small",
+    "ic2recharged:steel_pipe_small",
+    "ic2recharged:bronze_pipe_medium",
+    "ic2recharged:steel_pipe_medium",
+    "ic2recharged:bronze_pipe_large",
+    "ic2recharged:steel_pipe_large"
   ]
 }
