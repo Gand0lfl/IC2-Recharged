@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    " T ",
+    " T ",
+    "CMC"
+  ],
+  "key": {
+    "T": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_bottler",
+    "count": 1
+  }
+}

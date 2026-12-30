@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "c c",
+    "cCc",
+    "EME"
+  ],
+  "key": {
+    "c": {
+      "item": "ic2recharged:copper_cable_1"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "E": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:electrolyzer",
+    "count": 1
+  }
+}

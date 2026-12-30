@@ -18,7 +18,11 @@ final class TankItem extends BlockItem {
         else {
             var stored = fluid.copy();
             lines.add(stored.getHoverName().copy().append(" " + fluid.getAmount() + " mB"));
-            lines.add(Component.translatable(stored.getFluidType().isLighterThanAir() ? "ic2recharged.tank.gas" : "ic2recharged.tank.liquid"));
+            boolean gas = stored.getFluidType().isLighterThanAir() || stored.is(IndustrialFluids.AIR.get())
+                    || stored.is(IndustrialFluids.Liquid.BIOGAS.source.get())
+                    || stored.is(IndustrialFluids.Liquid.HYDROGEN.source.get())
+                    || stored.is(IndustrialFluids.Liquid.OXYGEN.source.get());
+            lines.add(Component.translatable(gas ? "ic2recharged.tank.gas" : "ic2recharged.tank.liquid"));
         }
     }
 }

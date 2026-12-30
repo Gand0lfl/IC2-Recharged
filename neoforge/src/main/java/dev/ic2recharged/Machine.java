@@ -26,6 +26,7 @@ enum Machine {
     INDUSTRIAL_WORKBENCH(0, 0), BATCH_CRAFTER(40, 2, 20000), UU_ASSEMBLY_BENCH(40, 2, 20000),
     ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
     WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
+    FLUID_BOTTLER(100, 2), SOLAR_DISTILLER(0, 0), ELECTROLYZER(200, 32, 32000), FERMENTER(0, 0),
     PUMP(20, 1), FLUID_REGULATOR(1, 10, 10000), TANK(0, 0),
     BRONZE_TANK(0, 0), IRON_TANK(0, 0), STEEL_TANK(0, 0), IRIDIUM_TANK(0, 0),
     FLUID_DISTRIBUTOR(0, 0), WOODEN_STORAGE_BOX(0, 0), IRON_STORAGE_BOX(0, 0),
@@ -69,11 +70,13 @@ enum Machine {
     boolean box() { return id.endsWith("_storage_box"); }
     boolean liquidRouter() { return this == FLUID_DISTRIBUTOR || this == WEIGHTED_FLUID_DISTRIBUTOR; }
     boolean portableTank() { return id.endsWith("_tank"); }
+    boolean fluidProcess() { return this == FLUID_BOTTLER || this == ELECTROLYZER || this == SOLAR_DISTILLER || this == FERMENTER; }
     boolean fluidMachine() { return this == PUMP || this == FLUID_REGULATOR; }
     boolean reservoir() { return portableTank() || this == TANK; }
     int volume() {
         return switch (this) {
-            case PUMP -> 8000;
+            case PUMP, FLUID_BOTTLER, ELECTROLYZER -> 8000;
+            case SOLAR_DISTILLER, FERMENTER -> 10000;
             case FLUID_REGULATOR -> 10000;
             case TANK -> 24000;
             case BRONZE_TANK, IRON_TANK -> 32000;
@@ -82,7 +85,7 @@ enum Machine {
             default -> liquidRouter() ? 1000 : 0;
         };
     }
-    boolean logistics() { return reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
+    boolean logistics() { return fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -98,6 +101,9 @@ enum Machine {
             case SORTING_MACHINE -> 15;
             case WEIGHTED_ITEM_DISTRIBUTOR -> 9;
             case WEIGHTED_FLUID_DISTRIBUTOR, FLUID_DISTRIBUTOR -> 2;
+            case FLUID_BOTTLER -> 8;
+            case ELECTROLYZER -> 5;
+            case SOLAR_DISTILLER, FERMENTER -> 7;
             case TANK -> 4;
             case BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK -> 0;
             case FLUID_REGULATOR -> 3;
@@ -175,7 +181,7 @@ enum Machine {
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
             else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
             if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
             else if (machine.portableTank()) ITEMS.register(machine.id, () -> new TankItem(machine));
             else ITEMS.registerSimpleBlockItem(machine.block);

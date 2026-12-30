@@ -34,6 +34,7 @@ final class Materials {
             () -> new LeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)));
     static final DeferredBlock<RubberTree.Sapling> SAPLING = BLOCKS.register("rubber_sapling", RubberTree.Sapling::new);
     static final DeferredItem<Item> COIL = ITEMS.registerSimpleItem("coil");
+    static final DeferredItem<Item> FERTILIZER = ITEMS.registerSimpleItem("fertilizer");
     static final DeferredItem<Item> MINING_PIPE = ITEMS.registerSimpleItem("mining_pipe");
     static final DeferredItem<Item> CELL = ITEMS.register("fluid_cell", FluidCell::new);
     static final DeferredItem<Item> FILLED_CELL = ITEMS.register("filled_cell", () -> new FluidCell() {

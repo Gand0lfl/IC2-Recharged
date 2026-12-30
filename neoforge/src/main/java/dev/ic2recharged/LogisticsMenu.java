@@ -29,6 +29,16 @@ final class LogisticsMenu extends AbstractContainerMenu {
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (kind.fluidProcess()) return switch (index) {
+                    case 0 -> state.processor.output == null ? 0 : state.processor.output.getFluidAmount();
+                    case 1 -> (int) Math.min(13, Math.round(13 * be.energy / be.rates.capacity()));
+                    case 2 -> kind == Machine.FERMENTER ? be.heat : be.rates.tier();
+                    case 3 -> be.progress;
+                    case 4 -> be.rates.ticks();
+                    case 5 -> state.processor.sunny || state.processor.hasRecipe ? 1 : 0;
+                    case 6 -> state.tank.getFluidAmount();
+                    default -> BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
+                };
                 if (kind.reservoir() || kind.fluidMachine()) return switch (index) {
                     case 0 -> be.mode;
                     case 1 -> (int) Math.min(13, Math.round(13 * be.energy / be.rates.capacity()));
@@ -58,7 +68,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             case WOODEN_STORAGE_BOX -> 166;
             case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
             case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
-            case FLUID_DISTRIBUTOR, FLUID_REGULATOR -> 184;
+            case FLUID_DISTRIBUTOR, FLUID_REGULATOR, SOLAR_DISTILLER, FERMENTER, FLUID_BOTTLER -> 184;
+            case ELECTROLYZER -> 166;
             case TANK, BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK, PUMP -> 166;
             case ITEM_BUFFER -> 232;
             case ITEM_BUFFER_2 -> 166;
@@ -69,6 +80,36 @@ final class LogisticsMenu extends AbstractContainerMenu {
             int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
             for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
         } else switch (kind) {
+            case FLUID_BOTTLER -> {
+                slot(0, 44, 35);
+                slot(1, 8, 53);
+                slot(2, 117, 53);
+                for (int i = 0; i < 4; i++) slot(3 + i, 152, 26 + i * 18);
+                slot(7, 44, 72);
+            }
+            case SOLAR_DISTILLER -> {
+                slot(0, 17, 27);
+                slot(1, 17, 45);
+                slot(2, 136, 64);
+                slot(3, 136, 82);
+                // ContainerSolarDestiller only exposes two of the three upgrade slots.
+                slot(4, 152, 8);
+                slot(5, 152, 26);
+            }
+            case FERMENTER -> {
+                slot(0, 14, 46);
+                slot(1, 14, 64);
+                slot(2, 148, 43);
+                slot(3, 148, 61);
+                slot(4, 86, 83);
+                slot(5, 125, 83);
+                slot(6, 143, 83);
+            }
+            case ELECTROLYZER -> {
+                slot(0, 152, 8);
+                slot(1, 8, 62);
+                for (int i = 2; i < 5; i++) slot(i, 152, 8 + (i - 1) * 18);
+            }
             case FLUID_REGULATOR -> {
                 slot(0, 58, 53);
                 slot(1, 8, 57);
@@ -129,7 +170,10 @@ final class LogisticsMenu extends AbstractContainerMenu {
         addSlot(new Slot(inventory, index, x, y) {
             @Override public boolean mayPlace(ItemStack stack) {
                 if (owner != null) return owner.canPlaceItem(index, stack);
-                if (kind == Machine.PUMP && index == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
+                if (kind == Machine.FLUID_BOTTLER && index == 0 && value(6) > 0)
+                    return net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack.copyWithCount(1))
+                            .filter(fluid -> fluid.is(BuiltInRegistries.FLUID.byId(value(7) & 65535))).isPresent();
+                if ((kind == Machine.PUMP || kind == Machine.FLUID_BOTTLER) && index == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
                     return battery.transfer(stack, 1, value(2), false, true) > 0;
                 return Logistics.accepts(kind, index, stack);
             }
@@ -173,7 +217,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            int end = kind.slots();
+            int end = Math.min(kind.slots(), playerStart);
             int upgrades = kind == Machine.ITEM_BUFFER ? 48 : kind == Machine.ITEM_BUFFER_2 ? 9 : end;
             if (upgrades < end && slots.get(upgrades).mayPlace(stack)) {
                 if (!moveItemStackTo(stack, upgrades, end, false)) return ItemStack.EMPTY;

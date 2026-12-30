@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "side": "ic2recharged:block/wiring/storage/electrolyzer_sides_active",
+    "bottom": "ic2recharged:block/wiring/storage/electrolyzer_bottom",
+    "top": "ic2recharged:block/wiring/storage/electrolyzer_top"
+  }
+}

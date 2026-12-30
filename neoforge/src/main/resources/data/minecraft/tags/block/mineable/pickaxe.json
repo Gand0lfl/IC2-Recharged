@@ -70,6 +70,10 @@
     "ic2recharged:iridium_tank",
     "ic2recharged:tank",
     "ic2recharged:pump",
-    "ic2recharged:fluid_regulator"
+    "ic2recharged:fluid_regulator",
+    "ic2recharged:fluid_bottler",
+    "ic2recharged:solar_distiller",
+    "ic2recharged:electrolyzer",
+    "ic2recharged:fermenter"
   ]
 }

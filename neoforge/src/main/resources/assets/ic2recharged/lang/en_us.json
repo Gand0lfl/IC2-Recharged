@@ -376,5 +376,13 @@
   "ic2recharged.tank.gas": "Gas",
   "ic2recharged.tank.liquid": "Liquid",
   "ic2recharged.tank.mode0": "sec",
-  "ic2recharged.tank.mode1": "tick"
+  "ic2recharged.tank.mode1": "tick",
+  "block.ic2recharged.fluid_bottler": "Fluid Bottling Plant",
+  "block.ic2recharged.solar_distiller": "Solar Distiller",
+  "block.ic2recharged.electrolyzer": "Electrolyzer",
+  "block.ic2recharged.fermenter": "Fermenter",
+  "item.ic2recharged.fertilizer": "Fertilizer",
+  "fluid_type.ic2recharged.biogas": "Biogas",
+  "fluid_type.ic2recharged.hydrogen": "Hydrogen",
+  "fluid_type.ic2recharged.oxygen": "Oxygen"
 }

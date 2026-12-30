@@ -67,7 +67,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     void refreshRates() {
-        if (!machine.electric() || machine == Machine.FLUID_REGULATOR || machine.specialFurnace() || machine.heatPort()) return;
+        if (!machine.electric() || machine == Machine.ELECTROLYZER || machine == Machine.FLUID_REGULATOR || machine.specialFurnace() || machine.heatPort()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
         for (int i = 3; i < (machine == Machine.SORTING_MACHINE ? 6 : 7); i++) {
             var stack = items.get(i);
@@ -140,6 +140,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (batch != null) batch.save(tag, provider);
         if (canner != null) canner.save(tag, provider);
         if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
+        if (machine == Machine.FERMENTER) tag.putInt("heat", heat);
         if (machine.heatPort()) tag.putInt(machine == Machine.BLAST_FURNACE ? "heat" : "HeatBuffer", heat);
         if (machine == Machine.CENTRIFUGE || machine == Machine.INDUCTION_FURNACE) tag.putShort("heat", (short) heat);
         if (machine.modes() > 1) tag.putInt(machine.storage() ? "redstoneMode" : "mode", mode);
@@ -229,10 +230,13 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (machine == Machine.PUMP && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
+        if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER) && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
             refreshRates();
             return battery.transfer(stack, 1, rates.tier(), false, true) > 0;
         }
+        if (machine == Machine.FLUID_BOTTLER && slot == INPUT && !logistics.tank.isEmpty())
+            return net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack.copyWithCount(1))
+                    .filter(fluid -> fluid.is(logistics.tank.getFluid().getFluid())).isPresent();
         if (logistics != null) return Logistics.accepts(machine, slot, stack);
         if (batch != null && BatchCrafter.ingredient(slot)) return batch.accepts(level, slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.accepts(this, level, slot, stack);
@@ -452,6 +456,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (logistics != null) {
+            if (logistics.processor != null) return logistics.processor.tick();
             if (machine.fluidMachine()) return logistics.runMachine();
             logistics.tick();
             return machine == Machine.FLUID_DISTRIBUTOR && mode == 1;

@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "GGG",
+    "G G",
+    "CMC"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:solar_distiller",
+    "count": 1
+  }
+}

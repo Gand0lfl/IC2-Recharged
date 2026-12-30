@@ -26,7 +26,11 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         super(menu, player, title);
         imageWidth = menu.kind == Machine.IRIDIUM_STORAGE_BOX ? 338 : menu.kind == Machine.SORTING_MACHINE ? 212 : 176;
         imageHeight = menu.height;
-        background = texture("gui" + menu.kind.id.replace("_", ""));
+        background = texture(switch (menu.kind) {
+            case FLUID_BOTTLER -> "guibottler";
+            case SOLAR_DISTILLER -> "guisolardestiller";
+            default -> "gui" + menu.kind.id.replace("_", "");
+        });
     }
 
     @Override protected void init() {
@@ -70,7 +74,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
 
     private FluidStack fluid() {
         return menu.value(6) <= 0 ? FluidStack.EMPTY :
-                new FluidStack(BuiltInRegistries.FLUID.byId(menu.value(7)), menu.value(6));
+                new FluidStack(BuiltInRegistries.FLUID.byId(menu.value(7) & 65535), menu.value(6));
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
@@ -81,7 +85,8 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             return;
         }
         g.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        if (menu.kind == Machine.FLUID_REGULATOR) fluidPanel(g);
+        if (menu.kind == Machine.FLUID_REGULATOR || menu.kind == Machine.FLUID_BOTTLER) fluidPanel(g);
+        if (menu.kind.fluidProcess()) processPanel(g);
         if (menu.kind == Machine.SORTING_MACHINE) {
             for (int i = 0; i < 6; i++) {
                 int y = topPos + 18 + i * 20;
@@ -97,6 +102,55 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         }
     }
 
+    private FluidStack product() {
+        return new FluidStack((menu.kind == Machine.FERMENTER ? IndustrialFluids.Liquid.BIOGAS
+                : IndustrialFluids.Liquid.DISTILLED_WATER).source.get(), menu.value(0));
+    }
+
+    private FluidStack gas(boolean lower) {
+        return new FluidStack((lower ? IndustrialFluids.Liquid.HYDROGEN : IndustrialFluids.Liquid.OXYGEN).source.get(), lower ? 26 : 13);
+    }
+
+    private void processPanel(GuiGraphics g) {
+        switch (menu.kind) {
+            case FLUID_BOTTLER -> {
+                int w = Math.round(16F * menu.value(3) / Math.max(1, menu.value(4)));
+                g.blit(background, leftPos + 61, topPos + 36, 198, 0, w, 13);
+                g.blit(background, leftPos + 61, topPos + 73, 198, 0, w, 13);
+                g.blit(background, leftPos + 99, topPos + 55, 198, 0, w, 13);
+            }
+            case SOLAR_DISTILLER -> {
+                drawLiquid(g, 37, 43, 53, 18);
+                liquid(g, product(), 10000, 115, 55, 17, 43);
+                if (menu.value(5) != 0 && menu.value(6) > 0 && menu.value(0) < 10000)
+                    g.blit(background, leftPos + 36, topPos + 26, 0, 184, 97, 29);
+            }
+            case FERMENTER -> {
+                drawLiquid(g, 38, 49, 48, 30);
+                gauge(g, product(), 2000, 125, 22);
+                g.blit(background, leftPos + 42, topPos + 41, 177, 10, Math.round(menu.value(2) / 100F), 3);
+                g.blit(background, leftPos + 38, topPos + 88, 177, 1, Math.round(40F * menu.value(3) / 500), 7);
+            }
+            case ELECTROLYZER -> {
+                bolt(g, topPos + 44);
+                g.blit(COMMON, leftPos + 78, topPos + 16, 8, 160, 18, 18);
+                liquid(g, fluid(), 0, 79, 17, 16, 16);
+                for (int i = 0; i < 5; i++) g.blit(COMMON, leftPos + 36 + i * 21, topPos + 61, 8, 160, 18, 18);
+                if (menu.value(5) != 0) {
+                    liquid(g, gas(true), 0, 58, 62, 16, 16);
+                    liquid(g, gas(false), 0, 100, 62, 16, 16);
+                    g.blit(COMMON, leftPos + 60, topPos + 36, 1, 232, 54, Math.round(23F * menu.value(3) / 200));
+                }
+            }
+        }
+    }
+
+    private void bolt(GuiGraphics g, int bolt) {
+        int h = menu.value(1);
+        g.blit(COMMON, leftPos + 8, bolt - 1, 96, 64, 16, 16);
+        g.blit(COMMON, leftPos + 12, bolt + 13 - h, 116, 78 - h, 7, h);
+    }
+
     private void fluidPanel(GuiGraphics g) {
         if (menu.kind.reservoir()) {
             g.blit(COMMON, leftPos + 79, topPos + 35, 8, 160, 18, 18);
@@ -105,30 +159,34 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         }
         boolean pump = menu.kind == Machine.PUMP;
         int x = pump ? 70 : 78, y = pump ? 16 : 34;
-        int bolt = topPos + (pump ? 28 : 39);
-        int h = menu.value(1);
-        g.blit(COMMON, leftPos + 8, bolt - 1, 96, 64, 16, 16);
-        g.blit(COMMON, leftPos + 12, bolt + 13 - h, 116, 78 - h, 7, h);
+        bolt(g, topPos + (pump ? 28 : menu.kind == Machine.FLUID_BOTTLER ? 35 : 39));
         if (pump) {
             g.blit(texture("overlay/pump_arrow"), leftPos + 93, topPos + 36, 0, 0, 36, 13, 36, 13);
             g.blit(COMMON, leftPos + 31, topPos + 34, 160, 96, 32, 16);
             g.blit(COMMON, leftPos + 36, topPos + 34, 165, 112, 22 * menu.value(3) / Math.max(1, menu.value(4)), 15);
         }
-        g.blit(COMMON, leftPos + x, topPos + y, menu.value(6) == 0 ? 70 : 6, 100, 20, 55);
-        if (menu.value(6) > 0) {
-            drawLiquid(g, x + 4, y + 4, 12, 47);
+        gauge(g, fluid(), menu.kind.volume(), x, y);
+    }
+
+    private void gauge(GuiGraphics g, FluidStack stack, int capacity, int x, int y) {
+        g.blit(COMMON, leftPos + x, topPos + y, stack.isEmpty() ? 70 : 6, 100, 20, 55);
+        if (!stack.isEmpty()) {
+            liquid(g, stack, capacity, x + 4, y + 4, 12, 47);
             g.blit(COMMON, leftPos + x, topPos + y, 38, 100, 20, 55);
         }
     }
 
     private void drawLiquid(GuiGraphics g, int dx, int dy, int w, int h) {
-        if (menu.value(6) > 0) {
-            var stack = fluid();
+        liquid(g, fluid(), menu.kind.reservoir() ? 0 : menu.kind.volume(), dx, dy, w, h);
+    }
+
+    private void liquid(GuiGraphics g, FluidStack stack, int capacity, int dx, int dy, int w, int h) {
+        if (!stack.isEmpty()) {
             var ext = IClientFluidTypeExtensions.of(stack.getFluid());
             var sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ext.getStillTexture(stack));
             int color = ext.getTintColor(stack);
             int x = leftPos + dx, y = topPos + dy;
-            int pixels = menu.kind.reservoir() ? h : Math.max(1, h * menu.value(6) / menu.kind.volume());
+            int pixels = capacity == 0 ? h : Math.max(1, h * stack.getAmount() / capacity);
             g.enableScissor(x, y + h - pixels, x + w, y + h);
             g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);
             for (int i = 0; i < w; i += 16) for (int j = 0; j < pixels; j += 16)
@@ -139,10 +197,10 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
-        int width = menu.kind == Machine.ITEM_BUFFER_2 ? 140 : imageWidth - 12;
+        int width = menu.kind == Machine.ITEM_BUFFER_2 || menu.kind == Machine.SOLAR_DISTILLER ? 140 : imageWidth - 12;
         float scale = Math.min(1F, (float) width / Math.max(1, font.width(title)));
         g.pose().pushPose();
-        g.pose().translate(menu.kind == Machine.ITEM_BUFFER_2 ? 78 : imageWidth / 2, 6, 0);
+        g.pose().translate(menu.kind == Machine.ITEM_BUFFER_2 || menu.kind == Machine.SOLAR_DISTILLER ? 78 : imageWidth / 2, 6, 0);
         g.pose().scale(scale, scale, 1);
         g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
         g.pose().popPose();
@@ -185,7 +243,29 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             if (isHovering(174, 220, 13, 14, x, y))
                 g.renderTooltip(font, Component.literal(menu.value(1) + " / 15000 EU"), x, y);
         }
-        if (menu.kind.reservoir() && isHovering(79, 35, 18, 18, x, y)
+        if (menu.kind == Machine.ELECTROLYZER && menu.value(5) != 0
+                && (isHovering(57, 61, 18, 18, x, y) || isHovering(99, 61, 18, 18, x, y))) {
+            boolean lower = isHovering(57, 61, 18, 18, x, y);
+            var stack = gas(lower);
+            g.renderTooltip(font, java.util.List.of(stack.getHoverName(), Component.literal(stack.getAmount() + " mB"),
+                    Component.translatable("ic2recharged.side." + (lower ? "down" : "up"))), java.util.Optional.empty(), x, y);
+        }
+        if (menu.kind == Machine.SOLAR_DISTILLER && isHovering(115, 55, 17, 43, x, y)
+                || menu.kind == Machine.FERMENTER && isHovering(125, 22, 20, 55, x, y)) {
+            var stack = product();
+            var name = stack.isEmpty() ? Component.translatable("ic2recharged.tank.empty") : stack.getHoverName();
+            g.renderTooltip(font, java.util.List.of(name, Component.literal(menu.value(0) + " / "
+                    + (menu.kind == Machine.FERMENTER ? 2000 : 10000) + " mB")), java.util.Optional.empty(), x, y);
+        }
+        if (menu.kind == Machine.FERMENTER && isHovering(41, 40, 42, 5, x, y))
+            g.renderTooltip(font, Component.literal(menu.value(2) + " / 4000 hU"), x, y);
+        if (menu.kind == Machine.FERMENTER && isHovering(37, 87, 42, 9, x, y))
+            g.renderTooltip(font, Component.literal(menu.value(3) + " / 500 mB"), x, y);
+        if (menu.kind == Machine.SOLAR_DISTILLER && isHovering(37, 43, 53, 18, x, y)
+                || menu.kind == Machine.FERMENTER && isHovering(38, 49, 48, 30, x, y)
+                || menu.kind == Machine.ELECTROLYZER && isHovering(78, 16, 18, 18, x, y)
+                || menu.kind == Machine.FLUID_BOTTLER && isHovering(78, 34, 20, 55, x, y)
+                || menu.kind.reservoir() && isHovering(79, 35, 18, 18, x, y)
                 || menu.kind == Machine.PUMP && isHovering(70, 16, 20, 55, x, y)
                 || menu.kind == Machine.FLUID_REGULATOR && isHovering(78, 34, 20, 55, x, y)) {
             var name = fluid().isEmpty() ? Component.translatable("ic2recharged.tank.empty") : fluid().getHoverName();

@@ -46,7 +46,9 @@ final class TransferUpgrade extends Item {
 
     boolean acceptsMachine(Machine machine) {
         if (machine == Machine.TANK) return fluid;
-        if (machine == Machine.PUMP) return !fluid || !pulling;
+        if (machine == Machine.ELECTROLYZER) return fluid && pulling;
+        if (machine == Machine.FLUID_BOTTLER || machine == Machine.FERMENTER) return true;
+        if (machine == Machine.PUMP || machine == Machine.SOLAR_DISTILLER) return !fluid || !pulling;
         if (machine.logistics()) return !fluid && (machine == Machine.ITEM_BUFFER_2 || machine == Machine.ITEM_BUFFER && !pulling);
         return fluid ? machine == Machine.CANNER || pulling && (machine == Machine.ORE_WASHING_PLANT
                 || machine == Machine.BLAST_FURNACE) : supported(machine);

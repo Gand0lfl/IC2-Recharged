@@ -28,12 +28,12 @@ import static net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction
 public class TransportGameTests {
     private static BlockPos pos(GameTestHelper test) { return test.absolutePos(new BlockPos(4, 3, 4)); }
 
-    private static MachineEntity machine(GameTestHelper test, BlockPos pos, Machine kind) {
+    static MachineEntity machine(GameTestHelper test, BlockPos pos, Machine kind) {
         test.getLevel().setBlockAndUpdate(pos, kind.block.get().defaultBlockState());
         return (MachineEntity) test.getLevel().getBlockEntity(pos);
     }
 
-    private static PipeEntity pipe(GameTestHelper test, BlockPos pos, int variant) {
+    static PipeEntity pipe(GameTestHelper test, BlockPos pos, int variant) {
         test.getLevel().setBlockAndUpdate(pos, FluidPipe.PIPES.get(variant).get().defaultBlockState());
         return (PipeEntity) test.getLevel().getBlockEntity(pos);
     }
@@ -316,7 +316,7 @@ public class TransportGameTests {
         test.succeed();
     }
 
-    private static void recipe(GameTestHelper test, String pattern, String expected, int count, String... ids) {
+    static void recipe(GameTestHelper test, String pattern, String expected, int count, String... ids) {
         var items = new java.util.ArrayList<ItemStack>();
         var world = test.getLevel();
         for (char c : pattern.toCharArray()) items.add(c == ' ' ? ItemStack.EMPTY :

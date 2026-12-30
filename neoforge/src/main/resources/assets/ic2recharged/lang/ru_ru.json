@@ -376,5 +376,13 @@
   "ic2recharged.tank.gas": "Газ",
   "ic2recharged.tank.liquid": "Жидкость",
   "ic2recharged.tank.mode0": "сек.",
-  "ic2recharged.tank.mode1": "тик"
+  "ic2recharged.tank.mode1": "тик",
+  "block.ic2recharged.fluid_bottler": "Разливочная машина",
+  "block.ic2recharged.solar_distiller": "Солнечный дистиллятор",
+  "block.ic2recharged.electrolyzer": "Электролизёр",
+  "block.ic2recharged.fermenter": "Ферментер",
+  "item.ic2recharged.fertilizer": "Удобрение",
+  "fluid_type.ic2recharged.biogas": "Биогаз",
+  "fluid_type.ic2recharged.hydrogen": "Водород",
+  "fluid_type.ic2recharged.oxygen": "Кислород"
 }
