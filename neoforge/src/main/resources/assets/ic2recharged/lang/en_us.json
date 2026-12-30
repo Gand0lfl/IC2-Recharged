@@ -363,5 +363,18 @@
   "ic2recharged.box.size": "Slots: %s",
   "ic2recharged.pipe.rate": "Transfer rate: %s mB/s",
   "ic2recharged.pipe.capacity": "Capacity: %s mB",
-  "ic2recharged.pipe.connect": "Connect using the new wrench"
+  "ic2recharged.pipe.connect": "Connect using the new wrench",
+  "block.ic2recharged.bronze_tank": "Bronze Tank",
+  "block.ic2recharged.iron_tank": "Iron Tank",
+  "block.ic2recharged.steel_tank": "Steel Tank",
+  "block.ic2recharged.iridium_tank": "Iridium Tank",
+  "block.ic2recharged.tank": "Fluid Tank",
+  "block.ic2recharged.pump": "Pump",
+  "block.ic2recharged.fluid_regulator": "Fluid Regulator",
+  "item.ic2recharged.mining_pipe": "Mining Pipe",
+  "ic2recharged.tank.empty": "Empty",
+  "ic2recharged.tank.gas": "Gas",
+  "ic2recharged.tank.liquid": "Liquid",
+  "ic2recharged.tank.mode0": "sec",
+  "ic2recharged.tank.mode1": "tick"
 }

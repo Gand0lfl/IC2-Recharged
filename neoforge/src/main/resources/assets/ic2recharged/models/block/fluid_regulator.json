@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/machine/fluid/fluid_regulator_leftright",
+    "down": "ic2recharged:block/machine/fluid/fluid_regulator_bottomtop",
+    "up": "ic2recharged:block/machine/fluid/fluid_regulator_bottomtop",
+    "north": "ic2recharged:block/machine/fluid/fluid_regulator_front",
+    "east": "ic2recharged:block/machine/fluid/fluid_regulator_leftright",
+    "south": "ic2recharged:block/machine/fluid/fluid_regulator_back",
+    "west": "ic2recharged:block/machine/fluid/fluid_regulator_leftright"
+  }
+}

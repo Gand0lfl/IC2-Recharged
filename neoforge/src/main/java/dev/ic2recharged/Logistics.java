@@ -28,26 +28,40 @@ final class Logistics {
     Direction route = Direction.DOWN;
     private boolean left = true;
     final FluidTank tank;
+    int output, clock;
+    private static final int[] STEPS = {1000, 100, 10, 1, -1000, -100, -10, -1};
 
     Logistics(MachineEntity be) {
         this.be = be;
         ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
+            case PUMP, FLUID_REGULATOR -> new int[]{0, 2};
+            case TANK, BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK -> new int[0];
             case ITEM_BUFFER -> IntStream.range(0, 48).toArray();
             case ITEM_BUFFER_2, WEIGHTED_ITEM_DISTRIBUTOR -> IntStream.range(0, 9).toArray();
             case SORTING_MACHINE -> new int[]{0, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14};
             default -> new int[]{0, 1};
         };
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
-        tank = be.machine.liquidRouter() ? new FluidTank(1000) {
+        if (be.machine == Machine.FLUID_REGULATOR) clock = java.util.concurrent.ThreadLocalRandom.current().nextInt(20);
+        tank = be.machine.volume() > 0 ? new FluidTank(be.machine.volume()) {
             @Override protected void onContentsChanged() { be.setChanged(); }
-            @Override public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
-            @Override public FluidStack drain(FluidStack fluid, FluidAction action) { return FluidStack.EMPTY; }
+            @Override public int fill(FluidStack fluid, FluidAction action) {
+                return be.machine == Machine.PUMP ? 0 : super.fill(fluid, action);
+            }
+            @Override public FluidStack drain(int amount, FluidAction action) {
+                return be.machine.reservoir() || be.machine == Machine.PUMP ? super.drain(amount, action) : FluidStack.EMPTY;
+            }
+            @Override public FluidStack drain(FluidStack fluid, FluidAction action) {
+                return be.machine.reservoir() || be.machine == Machine.PUMP ? super.drain(fluid, action) : FluidStack.EMPTY;
+            }
         } : null;
     }
 
     Direction facing() { return HeatPortBlock.port(be.getBlockState()); }
 
     IFluidHandler fluidPort(Direction side) {
+        if (be.machine.reservoir() || be.machine == Machine.PUMP) return tank;
+        if (be.machine == Machine.FLUID_REGULATOR) return side != null && side != facing() ? tank : null;
         return tank != null && side != null && ((side == facing()) != (be.mode == 1)) ? tank : null;
     }
 
@@ -56,6 +70,7 @@ final class Logistics {
             tag.putByte("defaultroute", (byte) route.ordinal());
             tag.put("filters", ContainerHelper.saveAllItems(new CompoundTag(), filters.getItems(), registry));
         }
+        if (be.machine == Machine.FLUID_REGULATOR) tag.putInt("outputmb", output);
         if (tank != null) tag.put("fluidTank", tank.writeToNBT(registry, new CompoundTag()));
         if (!priority.isEmpty()) tag.putIntArray("priority", priority.stream().mapToInt(Direction::ordinal).toArray());
     }
@@ -66,6 +81,7 @@ final class Logistics {
             filters.clearContent();
             ContainerHelper.loadAllItems(tag.getCompound("filters"), filters.getItems(), registry);
         }
+        if (be.machine == Machine.FLUID_REGULATOR) output = Math.clamp(tag.getInt("outputmb"), 0, 1000);
         if (tank != null) tank.readFromNBT(registry, tag.getCompound("fluidTank"));
         priority.clear();
         if (be.machine.weighted()) for (int id : tag.getIntArray("priority")) {
@@ -75,7 +91,10 @@ final class Logistics {
     }
 
     boolean button(int id) {
-        if (be.machine == Machine.FLUID_DISTRIBUTOR && id == 1) {
+        if (be.machine == Machine.FLUID_REGULATOR && id >= 0 && id < 10) {
+            if (id < 8) output = Math.clamp(output + STEPS[id], 0, 1000);
+            else be.mode = id == 8 ? 1 : 0;
+        } else if (be.machine == Machine.FLUID_DISTRIBUTOR && id == 1) {
             be.mode ^= 1;
             be.getLevel().invalidateCapabilities(be.getBlockPos());
         } else if (filters != null && id >= 0 && id < 6) route = Direction.from3DDataValue(id);
@@ -97,6 +116,15 @@ final class Logistics {
     static boolean accepts(Machine machine, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
         return switch (machine) {
+            case TANK -> stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
+            case PUMP, FLUID_REGULATOR -> switch (slot) {
+                case 0 -> machine == Machine.PUMP ? fillable(stack) : FluidUtil.getFluidContained(stack.copyWithCount(1)).isPresent();
+                case 1 -> MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof BatteryItem battery
+                        && battery.transfer(stack, 1, machine == Machine.PUMP ? 1 : 4, false, true) > 0;
+                case 2 -> false;
+                default -> machine == Machine.PUMP && (MachineRates.upgrade(stack)
+                        || stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine));
+            };
             case ITEM_BUFFER, ITEM_BUFFER_2 -> slot < (machine == Machine.ITEM_BUFFER ? 48 : 9)
                     || stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
             case SORTING_MACHINE -> {
@@ -125,6 +153,7 @@ final class Logistics {
 
     boolean extract(int slot, Direction side) {
         if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
+        if (be.machine.fluidMachine()) return slot == 2;
         if (tank != null) return slot == 1;
         if (be.machine == Machine.ITEM_BUFFER && side.getAxis().isHorizontal() && slot >= 24)
             for (int i = 0; i < 24; i++) if (!be.getItem(i).isEmpty()) return false;
@@ -133,6 +162,7 @@ final class Logistics {
     }
 
     int comparator() {
+        if (be.machine == Machine.TANK) return tank.isEmpty() ? 0 : 1 + 14 * tank.getFluidAmount() / tank.getCapacity();
         int used = 0;
         for (int slot : ports) used += fullness(be.getItem(slot));
         if (filters != null) used += fullness(be.getItem(1));
@@ -146,6 +176,7 @@ final class Logistics {
     void tick() {
         if (be.machine.weighted() && priority.remove(facing())) be.setChanged();
         switch (be.machine) {
+            case TANK -> TransferUpgrade.tickSlots(be, 0, 4);
             case ITEM_BUFFER -> {
                 boolean a = !be.getItem(48).isEmpty(), b = !be.getItem(49).isEmpty();
                 if (!a && !b) return;
@@ -255,6 +286,7 @@ final class Logistics {
 
     // EmptyFullToOutput keeps an incomplete single container in the input.
     private void fillContainer() {
+        int destination = be.machine == Machine.PUMP ? 2 : 1;
         var input = be.getItem(0);
         if (input.isEmpty()) return;
         var handler = FluidUtil.getFluidHandler(input.copyWithCount(1)).orElse(null);
@@ -266,14 +298,60 @@ final class Logistics {
             if (input.getCount() > 1) return;
             be.setItem(0, result);
         } else {
-            var output = be.getItem(1);
+            var output = be.getItem(destination);
             if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
                     || output.getCount() + result.getCount() > output.getMaxStackSize())) return;
             input.shrink(1);
-            if (output.isEmpty()) be.setItem(1, result);
+            if (output.isEmpty()) be.setItem(destination, result);
             else output.grow(result.getCount());
         }
         consume(filled);
+    }
+
+    boolean runMachine() {
+        if (be.machine == Machine.PUMP) {
+            boolean active = Pump.tick(be, tank, facing());
+            if (!tank.isEmpty()) fillContainer();
+            TransferUpgrade.tickSlots(be, 3, 7);
+            return active;
+        }
+        drainContainer();
+        if (clock++ % 20 != 0 && be.mode == 0) return be.getBlockState().getValue(MachineBlock.LIT);
+        if (output == 0 || be.energy < 10 || tank.isEmpty()) return false;
+        var pos = be.getBlockPos().relative(facing());
+        var world = be.getLevel();
+        if (!world.hasChunkAt(pos)) return false;
+        var target = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, facing().getOpposite());
+        int amount = Math.min(output, tank.getFluidAmount());
+        if (target == null || target.fill(tank.getFluid().copyWithAmount(amount), EXECUTE) <= 0) return false;
+        // Experimental charges for and removes the entire dose even on partial acceptance.
+        consume(amount);
+        be.energy -= 10;
+        return true;
+    }
+
+    private void drainContainer() {
+        var input = be.getItem(0);
+        if (input.isEmpty() || tank.getSpace() == 0) return;
+        var item = FluidUtil.getFluidHandler(input.copyWithCount(1)).orElse(null);
+        if (item == null) return;
+        var fluid = item.drain(tank.getSpace(), IFluidHandler.FluidAction.SIMULATE);
+        int amount = tank.fill(fluid, IFluidHandler.FluidAction.SIMULATE);
+        if (amount == 0) return;
+        var drained = item.drain(amount, EXECUTE);
+        var result = item.getContainer();
+        if (!item.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE).isEmpty()) {
+            if (input.getCount() > 1) return;
+            be.setItem(0, result);
+        } else {
+            var out = be.getItem(2);
+            if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result)
+                    || out.getCount() + result.getCount() > out.getMaxStackSize())) return;
+            input.shrink(1);
+            if (out.isEmpty()) be.setItem(2, result);
+            else out.grow(result.getCount());
+        }
+        tank.fill(drained, EXECUTE);
     }
 
     private void moveFluid() {

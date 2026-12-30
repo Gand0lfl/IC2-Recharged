@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "III",
+    "CGC",
+    "IBI"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "G": {
+      "item": "ic2recharged:electric_motor"
+    },
+    "B": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_regulator",
+    "count": 1
+  }
+}

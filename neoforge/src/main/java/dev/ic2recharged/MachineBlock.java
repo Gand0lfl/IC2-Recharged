@@ -46,6 +46,17 @@ class MachineBlock extends AbstractFurnaceBlock {
         return super.getAnalogOutputSignal(state, level, pos);
     }
 
+    @Override protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
+            BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        if (machine.portableTank() && net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent()) {
+            if (level.isClientSide || net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
+                return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
     @Override protected void openContainer(Level level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof MachineEntity be) player.openMenu(be);
     }
@@ -62,8 +73,8 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (machine.box() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
-        if (level.isClientSide && (machine.logistics() || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (machine.box() || machine.portableTank() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
+        if (level.isClientSide && (machine.logistics() && machine != Machine.PUMP || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);
@@ -80,7 +91,7 @@ class MachineBlock extends AbstractFurnaceBlock {
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity be) {
             EuGrid.invalidateNetwork(level, pos);
             // The loot table copies CONTAINER. Keep the removed entity intact until loot is evaluated.
-            if (machine.box()) {
+            if (machine.box() || machine.portableTank()) {
                 level.removeBlockEntity(pos);
                 level.updateNeighbourForOutputSignal(pos, this);
                 return;

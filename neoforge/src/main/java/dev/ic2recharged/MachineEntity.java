@@ -53,8 +53,21 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     MachineRates rates;
     private int speed, storage, transformers;
 
+    @Override protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (machine.portableTank() && !logistics.tank.isEmpty())
+            builder.set(IC2Port.FLUID.get(), net.neoforged.neoforge.fluids.SimpleFluidContent.copyOf(logistics.tank.getFluid()));
+    }
+
+    @Override protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        var content = input.get(IC2Port.FLUID.get());
+        if (machine.portableTank() && content != null)
+            logistics.tank.setFluid(content.copy());
+    }
+
     void refreshRates() {
-        if (!machine.electric() || machine.specialFurnace() || machine.heatPort()) return;
+        if (!machine.electric() || machine == Machine.FLUID_REGULATOR || machine.specialFurnace() || machine.heatPort()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
         for (int i = 3; i < (machine == Machine.SORTING_MACHINE ? 6 : 7); i++) {
             var stack = items.get(i);
@@ -216,6 +229,10 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (machine == Machine.PUMP && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
+            refreshRates();
+            return battery.transfer(stack, 1, rates.tier(), false, true) > 0;
+        }
         if (logistics != null) return Logistics.accepts(machine, slot, stack);
         if (batch != null && BatchCrafter.ingredient(slot)) return batch.accepts(level, slot, stack);
         if (machine == Machine.INDUSTRIAL_WORKBENCH) return Workbench.accepts(this, level, slot, stack);
@@ -435,6 +452,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (logistics != null) {
+            if (machine.fluidMachine()) return logistics.runMachine();
             logistics.tick();
             return machine == Machine.FLUID_DISTRIBUTOR && mode == 1;
         }

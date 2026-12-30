@@ -63,6 +63,13 @@
     "ic2recharged:bronze_pipe_medium",
     "ic2recharged:steel_pipe_medium",
     "ic2recharged:bronze_pipe_large",
-    "ic2recharged:steel_pipe_large"
+    "ic2recharged:steel_pipe_large",
+    "ic2recharged:bronze_tank",
+    "ic2recharged:iron_tank",
+    "ic2recharged:steel_tank",
+    "ic2recharged:iridium_tank",
+    "ic2recharged:tank",
+    "ic2recharged:pump",
+    "ic2recharged:fluid_regulator"
   ]
 }

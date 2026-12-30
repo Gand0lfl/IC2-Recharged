@@ -363,5 +363,18 @@
   "ic2recharged.box.size": "Ячеек: %s",
   "ic2recharged.pipe.rate": "Скорость передачи: %s mB/с",
   "ic2recharged.pipe.capacity": "Вместимость: %s mB",
-  "ic2recharged.pipe.connect": "Соединяется новым гаечным ключом"
+  "ic2recharged.pipe.connect": "Соединяется новым гаечным ключом",
+  "block.ic2recharged.bronze_tank": "Бронзовый резервуар",
+  "block.ic2recharged.iron_tank": "Железный резервуар",
+  "block.ic2recharged.steel_tank": "Стальной резервуар",
+  "block.ic2recharged.iridium_tank": "Иридиевый резервуар",
+  "block.ic2recharged.tank": "Резервуар",
+  "block.ic2recharged.pump": "Насос",
+  "block.ic2recharged.fluid_regulator": "Регулятор жидкости",
+  "item.ic2recharged.mining_pipe": "Буровая труба",
+  "ic2recharged.tank.empty": "Пусто",
+  "ic2recharged.tank.gas": "Газ",
+  "ic2recharged.tank.liquid": "Жидкость",
+  "ic2recharged.tank.mode0": "сек.",
+  "ic2recharged.tank.mode1": "тик"
 }

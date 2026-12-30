@@ -1,0 +1,29 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "cCc",
+    "cMc",
+    "PTP"
+  ],
+  "key": {
+    "c": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "C": {
+      "item": "ic2recharged:circuit"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    },
+    "P": {
+      "item": "ic2recharged:mining_pipe"
+    },
+    "T": {
+      "item": "ic2recharged:treetap"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:pump",
+    "count": 1
+  }
+}

@@ -29,6 +29,16 @@ final class LogisticsMenu extends AbstractContainerMenu {
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (kind.reservoir() || kind.fluidMachine()) return switch (index) {
+                    case 0 -> be.mode;
+                    case 1 -> (int) Math.min(13, Math.round(13 * be.energy / be.rates.capacity()));
+                    case 2 -> kind == Machine.PUMP ? be.rates.tier() : state.output;
+                    case 3 -> be.progress;
+                    case 4 -> be.rates.ticks();
+                    case 5 -> state.tank.getFluidAmount() >>> 16;
+                    case 6 -> state.tank.getFluidAmount() & 65535;
+                    default -> BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
+                };
                 if (kind == Machine.SORTING_MACHINE) return switch (index) {
                     case 0 -> state.route.ordinal();
                     case 1 -> (int) be.energy;
@@ -48,7 +58,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             case WOODEN_STORAGE_BOX -> 166;
             case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
             case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
-            case FLUID_DISTRIBUTOR -> 184;
+            case FLUID_DISTRIBUTOR, FLUID_REGULATOR -> 184;
+            case TANK, BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK, PUMP -> 166;
             case ITEM_BUFFER -> 232;
             case ITEM_BUFFER_2 -> 166;
             case SORTING_MACHINE -> 243;
@@ -58,6 +69,20 @@ final class LogisticsMenu extends AbstractContainerMenu {
             int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
             for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
         } else switch (kind) {
+            case FLUID_REGULATOR -> {
+                slot(0, 58, 53);
+                slot(1, 8, 57);
+                slot(2, 58, 71);
+            }
+            case PUMP -> {
+                slot(0, 99, 17);
+                slot(1, 8, 44);
+                slot(2, 132, 34);
+                for (int i = 0; i < 4; i++) slot(3 + i, 152, 8 + i * 18);
+            }
+            case TANK -> {
+                for (int i = 0; i < 4; i++) slot(i, 152, 8 + i * 18);
+            }
             case FLUID_DISTRIBUTOR -> {
                 slot(0, 9, 54);
                 slot(1, 9, 72);
@@ -94,11 +119,20 @@ final class LogisticsMenu extends AbstractContainerMenu {
                 height + (i < 27 ? -82 + 18 * (i / 9) : -24)));
     }
 
-    int value(int index) { return data.get(index); }
+    int value(int index) {
+        if (index == 6 && (kind.reservoir() || kind.fluidMachine()))
+            return (data.get(6) & 65535) | (data.get(5) << 16);
+        return data.get(index);
+    }
 
     private void slot(int index, int x, int y) {
         addSlot(new Slot(inventory, index, x, y) {
-            @Override public boolean mayPlace(ItemStack stack) { return Logistics.accepts(kind, index, stack); }
+            @Override public boolean mayPlace(ItemStack stack) {
+                if (owner != null) return owner.canPlaceItem(index, stack);
+                if (kind == Machine.PUMP && index == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
+                    return battery.transfer(stack, 1, value(2), false, true) > 0;
+                return Logistics.accepts(kind, index, stack);
+            }
         });
     }
 

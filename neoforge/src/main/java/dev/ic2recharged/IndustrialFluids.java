@@ -78,6 +78,11 @@ final class IndustrialFluids {
 
     static void register(IEventBus bus) {
         bus.addListener(IndustrialFluids::cells);
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            for (var item : java.util.List.of(Materials.CELL, Materials.FILLED_CELL, Materials.AIR_CELL))
+                net.minecraft.world.level.block.DispenserBlock.registerBehavior(item.get(),
+                        net.neoforged.neoforge.fluids.DispenseFluidContainer.getInstance());
+        }));
         Liquid.values();
         TYPES.register(bus);
         FLUIDS.register(bus);

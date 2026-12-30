@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "PUP",
+    "U U",
+    "PUP"
+  ],
+  "key": {
+    "P": {
+      "item": "ic2recharged:iridium"
+    },
+    "U": {
+      "item": "ic2recharged:fluid_cell"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:iridium_tank",
+    "count": 1
+  }
+}

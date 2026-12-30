@@ -34,15 +34,16 @@ final class Materials {
             () -> new LeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)));
     static final DeferredBlock<RubberTree.Sapling> SAPLING = BLOCKS.register("rubber_sapling", RubberTree.Sapling::new);
     static final DeferredItem<Item> COIL = ITEMS.registerSimpleItem("coil");
-    static final DeferredItem<Item> CELL = ITEMS.registerSimpleItem("fluid_cell");
-    static final DeferredItem<Item> FILLED_CELL = ITEMS.register("filled_cell", () -> new Item(new Item.Properties()) {
+    static final DeferredItem<Item> MINING_PIPE = ITEMS.registerSimpleItem("mining_pipe");
+    static final DeferredItem<Item> CELL = ITEMS.register("fluid_cell", FluidCell::new);
+    static final DeferredItem<Item> FILLED_CELL = ITEMS.register("filled_cell", () -> new FluidCell() {
         @Override public net.minecraft.network.chat.Component getName(ItemStack stack) {
             var content = stack.getOrDefault(IC2Port.FLUID.get(), net.neoforged.neoforge.fluids.SimpleFluidContent.EMPTY);
             return super.getName(stack).copy().append(" (").append(content.copy().getHoverName())
                     .append(", " + content.getAmount() + " mB)");
         }
     });
-    static final DeferredItem<Item> AIR_CELL = ITEMS.registerSimpleItem("air_cell");
+    static final DeferredItem<Item> AIR_CELL = ITEMS.register("air_cell", FluidCell::new);
     static final DeferredItem<Item> RESIN = ITEMS.registerSimpleItem("resin");
 
     static void block(String name, float hardness, float resistance, boolean metal) {
@@ -91,6 +92,15 @@ final class Materials {
 
     static void populate(CreativeModeTab.Output out) {
         ITEMS.getEntries().forEach(item -> { if (item != FILLED_CELL) out.accept(item.get()); });
+        var fluids = net.minecraft.core.registries.BuiltInRegistries.FLUID;
+        fluids.stream().filter(f -> !f.defaultFluidState().isEmpty() && f.defaultFluidState().isSource()
+                && f != IndustrialFluids.AIR.get()).sorted(java.util.Comparator.comparing(f -> fluids.getKey(f).toString()))
+                .forEach(f -> {
+                    var stack = new ItemStack(FILLED_CELL.get());
+                    stack.set(IC2Port.FLUID.get(), net.neoforged.neoforge.fluids.SimpleFluidContent.copyOf(
+                            new net.neoforged.neoforge.fluids.FluidStack(f, 1000)));
+                    out.accept(stack);
+                });
     }
 
     private static final class FormingTool extends Item {
