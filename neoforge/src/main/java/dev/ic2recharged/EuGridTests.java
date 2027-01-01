@@ -39,6 +39,19 @@ public class EuGridTests {
     }
 
     @GameTest(template = "grove")
+    public static void geothermalCable(GameTestHelper test) {
+        var gen = machine(test, Machine.GEO_GENERATOR, 2, 4, Direction.NORTH);
+        var sink = machine(test, Machine.MACERATOR, 4, 4, Direction.NORTH);
+        wire(test, "copper_cable_1", 3, 4, 0);
+        gen.logistics.tank.setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 4));
+        test.runAfterDelay(8, () -> {
+            eu(test, sink, 40);
+            eu(test, gen, 0);
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "grove")
     public static void ringAndBranches(GameTestHelper test) {
         var gen = machine(test, Machine.GENERATOR, 2, 4, Direction.NORTH);
         var left = machine(test, Machine.MACERATOR, 5, 3, Direction.NORTH);

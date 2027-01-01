@@ -78,10 +78,21 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        if (menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2) {
+        if (menu.kind.generator() || menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2) {
             MachineScreen.panelBackground(g, leftPos, topPos, imageWidth, imageHeight);
             for (var slot : menu.slots) g.blit(COMMON, leftPos + slot.x - 1, topPos + slot.y - 1, 103, 7, 18, 18);
             if (menu.kind.reservoir() || menu.kind == Machine.PUMP) fluidPanel(g);
+            if (menu.kind.liquidGenerator()) {
+                gauge(g, fluid(), menu.kind.volume(), 56, 16);
+                g.blit(COMMON, leftPos + 106, topPos + 19, 128, 0, 32, 32);
+                int filled = Math.round(24F * menu.value(1) / menu.kind.capacity);
+                g.blit(COMMON, leftPos + 110, topPos + 30, 132, 43, filled, 9);
+            }
+            if (menu.kind == Machine.SOLAR_GENERATOR) {
+                var sun = texture("overlay/solar_sun");
+                g.blit(sun, leftPos + 81, topPos + 45, 0, 0, 14, 14, 28, 14);
+                if (menu.value(0) != 0) g.blit(sun, leftPos + 81, topPos + 45, 14, 0, 14, 14, 28, 14);
+            }
             return;
         }
         g.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
@@ -204,7 +215,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         g.pose().scale(scale, scale, 1);
         g.drawString(font, title, -font.width(title) / 2, 0, 0x404040, false);
         g.pose().popPose();
-        if (menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2)
+        if (menu.kind.generator() || menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2)
             g.drawString(font, playerInventoryTitle, menu.kind == Machine.IRIDIUM_STORAGE_BOX ? 89 : 8, imageHeight - 94, 0x404040, false);
         if (menu.kind == Machine.FLUID_REGULATOR) {
             g.drawString(font, menu.value(2) + " mB", 105, 57, 2157374, false);
@@ -261,7 +272,10 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             g.renderTooltip(font, Component.literal(menu.value(2) + " / 4000 hU"), x, y);
         if (menu.kind == Machine.FERMENTER && isHovering(37, 87, 42, 9, x, y))
             g.renderTooltip(font, Component.literal(menu.value(3) + " / 500 mB"), x, y);
-        if (menu.kind == Machine.SOLAR_DISTILLER && isHovering(37, 43, 53, 18, x, y)
+        if (menu.kind.liquidGenerator() && isHovering(110, 30, 24, 9, x, y))
+            g.renderTooltip(font, Component.literal(menu.value(1) + " / " + menu.kind.capacity + " EU"), x, y);
+        if (menu.kind.liquidGenerator() && isHovering(56, 16, 20, 55, x, y)
+                || menu.kind == Machine.SOLAR_DISTILLER && isHovering(37, 43, 53, 18, x, y)
                 || menu.kind == Machine.FERMENTER && isHovering(38, 49, 48, 30, x, y)
                 || menu.kind == Machine.ELECTROLYZER && isHovering(78, 16, 18, 18, x, y)
                 || menu.kind == Machine.FLUID_BOTTLER && isHovering(78, 34, 20, 55, x, y)

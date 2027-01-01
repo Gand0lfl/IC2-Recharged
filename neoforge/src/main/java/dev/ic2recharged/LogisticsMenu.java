@@ -29,6 +29,13 @@ final class LogisticsMenu extends AbstractContainerMenu {
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (state.generation != null) return switch (index) {
+                    case 0 -> state.generation.light > 0 ? 1 : 0;
+                    case 1 -> (int) be.energy;
+                    case 6 -> state.tank == null ? 0 : state.tank.getFluidAmount();
+                    case 7 -> state.tank == null ? 0 : BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
+                    default -> 0;
+                };
                 if (kind.fluidProcess()) return switch (index) {
                     case 0 -> state.processor.output == null ? 0 : state.processor.output.getFluidAmount();
                     case 1 -> (int) Math.min(13, Math.round(13 * be.energy / be.rates.capacity()));
@@ -69,7 +76,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
             case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
             case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
             case FLUID_DISTRIBUTOR, FLUID_REGULATOR, SOLAR_DISTILLER, FERMENTER, FLUID_BOTTLER -> 184;
-            case ELECTROLYZER -> 166;
+            case ELECTROLYZER, GEO_GENERATOR, SEMIFLUID_GENERATOR, SOLAR_GENERATOR -> 166;
             case TANK, BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK, PUMP -> 166;
             case ITEM_BUFFER -> 232;
             case ITEM_BUFFER_2 -> 166;
@@ -80,6 +87,12 @@ final class LogisticsMenu extends AbstractContainerMenu {
             int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
             for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
         } else switch (kind) {
+            case GEO_GENERATOR, SEMIFLUID_GENERATOR -> {
+                slot(0, 27, 17);
+                slot(1, 115, 49);
+                slot(2, 27, 53);
+            }
+            case SOLAR_GENERATOR -> slot(0, 80, 26);
             case FLUID_BOTTLER -> {
                 slot(0, 44, 35);
                 slot(1, 8, 53);

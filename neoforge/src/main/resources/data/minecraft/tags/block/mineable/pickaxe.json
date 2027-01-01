@@ -74,6 +74,9 @@
     "ic2recharged:fluid_bottler",
     "ic2recharged:solar_distiller",
     "ic2recharged:electrolyzer",
-    "ic2recharged:fermenter"
+    "ic2recharged:fermenter",
+    "ic2recharged:geo_generator",
+    "ic2recharged:solar_generator",
+    "ic2recharged:semifluid_generator"
   ]
 }

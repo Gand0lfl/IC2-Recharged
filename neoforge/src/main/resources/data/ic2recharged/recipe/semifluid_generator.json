@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "ICI",
+    "CGC",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "G": {
+      "item": "ic2recharged:geo_generator"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:semifluid_generator",
+    "count": 1
+  }
+}

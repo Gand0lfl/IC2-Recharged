@@ -95,6 +95,12 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
     }
 
+    @Override public void onLoad() {
+        super.onLoad();
+        if (machine == Machine.SOLAR_GENERATOR && level != null && !level.isClientSide)
+            logistics.generation.light = FluidProcessor.skyLight(this);
+    }
+
     static final int DATA_COUNT = 20;
     private final ContainerData data = new ContainerData() {
         public int get(int i) {
@@ -343,7 +349,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     boolean emits(Direction direction) {
-        if (machine == Machine.GENERATOR) return true;
+        if (machine.generator()) return true;
         if (!machine.gridDevice() || !machine.ports(getBlockState(), direction)) return false;
         boolean front = direction == getBlockState().getValue(MachineBlock.FACING);
         return machine.transformer ? front == stepUp() : front;
@@ -358,7 +364,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     int outputVoltage() {
-        return Machine.voltage(machine == Machine.GENERATOR ? 1 : machine.gridTier + (stepUp() ? 1 : 0));
+        return Machine.voltage(machine.generator() ? 1 : machine.gridTier + (stepUp() ? 1 : 0));
     }
 
     double demandedEnergy() {
@@ -456,6 +462,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (logistics != null) {
+            if (logistics.generation != null) return logistics.generation.tick();
             if (logistics.processor != null) return logistics.processor.tick();
             if (machine.fluidMachine()) return logistics.runMachine();
             logistics.tick();

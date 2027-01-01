@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "gCg",
+    "gCg",
+    "IGI"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "G": {
+      "item": "ic2recharged:generator"
+    },
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:geo_generator",
+    "count": 1
+  }
+}

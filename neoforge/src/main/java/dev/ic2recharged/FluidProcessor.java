@@ -172,6 +172,13 @@ final class FluidProcessor implements IFluidHandler {
         return light / 15F * sun;
     }
 
+    static float skyLight(MachineEntity be) {
+        var world = be.getLevel();
+        var above = be.getBlockPos().above();
+        return !world.dimensionType().hasSkyLight() ? 0 : sunlight(world.getSunAngle(1), world.getRainLevel(1),
+                world.getThunderLevel(1), world.getBiome(above).is(Tags.Biomes.IS_SANDY), world.getBrightness(LightLayer.SKY, above));
+    }
+
     private void distill() {
         var world = be.getLevel();
         if (period == 0) {
@@ -181,9 +188,7 @@ final class FluidProcessor implements IFluidHandler {
         }
         if (++clock < period) return;
         clock = 0;
-        var above = be.getBlockPos().above();
-        sunny = world.dimensionType().hasSkyLight() && sunlight(world.getSunAngle(1), world.getRainLevel(1), world.getThunderLevel(1),
-                world.getBiome(above).is(Tags.Biomes.IS_SANDY), world.getBrightness(LightLayer.SKY, above)) > 0.5F;
+        sunny = skyLight(be) > 0.5F;
         if (sunny && !input.isEmpty() && output.getSpace() > 0) {
             input.drain(1, EXECUTE);
             output.fill(new FluidStack(DISTILLED_WATER.source.get(), 1), EXECUTE);

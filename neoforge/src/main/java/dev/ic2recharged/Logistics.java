@@ -29,12 +29,15 @@ final class Logistics {
     private boolean left = true;
     final FluidTank tank;
     final FluidProcessor processor;
+    final Generation generation;
     int output, clock;
     private static final int[] STEPS = {1000, 100, 10, 1, -1000, -100, -10, -1};
 
     Logistics(MachineEntity be) {
         this.be = be;
         ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
+            case SOLAR_GENERATOR -> new int[]{0};
+            case GEO_GENERATOR, SEMIFLUID_GENERATOR -> new int[]{1, 0, 2};
             case FLUID_BOTTLER -> new int[]{0, 7, 2};
             case ELECTROLYZER -> new int[0];
             case SOLAR_DISTILLER -> new int[]{0, 2, 1, 3};
@@ -48,8 +51,9 @@ final class Logistics {
         };
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
         if (be.machine == Machine.FLUID_REGULATOR) clock = java.util.concurrent.ThreadLocalRandom.current().nextInt(20);
+        generation = be.machine.generator() ? new Generation(be) : null;
         processor = be.machine.fluidProcess() ? new FluidProcessor(be) : null;
-        tank = processor != null ? processor.input : be.machine.volume() > 0 ? new FluidTank(be.machine.volume()) {
+        tank = processor != null ? processor.input : be.machine.volume() > 0 ? new FluidTank(be.machine.volume(), fluid -> generation == null || Generation.valid(be.machine, fluid)) {
             @Override protected void onContentsChanged() { be.setChanged(); }
             @Override public int fill(FluidStack fluid, FluidAction action) {
                 return be.machine == Machine.PUMP ? 0 : super.fill(fluid, action);
@@ -66,6 +70,7 @@ final class Logistics {
     Direction facing() { return HeatPortBlock.port(be.getBlockState()); }
 
     IFluidHandler fluidPort(Direction side) {
+        if (generation != null) return tank;
         if (processor != null) return processor;
         if (be.machine.reservoir() || be.machine == Machine.PUMP) return tank;
         if (be.machine == Machine.FLUID_REGULATOR) return side != null && side != facing() ? tank : null;
@@ -126,6 +131,7 @@ final class Logistics {
 
     static boolean accepts(Machine machine, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (machine.generator()) return Generation.accepts(machine, slot, stack);
         if (machine.fluidProcess()) return FluidProcessor.accepts(machine, slot, stack);
         return switch (machine) {
             case TANK -> stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
@@ -165,6 +171,7 @@ final class Logistics {
 
     boolean extract(int slot, Direction side) {
         if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
+        if (generation != null) return be.machine.liquidGenerator() ? slot == 1 || slot == 2 : slot == 0;
         if (processor != null) return switch (be.machine) {
             case FLUID_BOTTLER -> slot == 2;
             case FERMENTER -> slot == 1 || slot == 3 || slot == 4;
@@ -298,7 +305,7 @@ final class Logistics {
         if (changed) be.setChanged();
     }
 
-    private void consume(int amount) {
+    void consume(int amount) {
         tank.setFluid(tank.getFluid().copyWithAmount(tank.getFluidAmount() - amount));
         be.setChanged();
     }
@@ -349,7 +356,7 @@ final class Logistics {
         return true;
     }
 
-    private void drainContainer() {
+    void drainContainer() {
         var input = be.getItem(0);
         if (input.isEmpty() || tank.getSpace() == 0) return;
         var item = FluidUtil.getFluidHandler(input.copyWithCount(1)).orElse(null);

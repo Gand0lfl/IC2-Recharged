@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CgC",
+    "gCg",
+    "cGc"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "ic2recharged:coal_dust"
+    },
+    "G": {
+      "item": "ic2recharged:generator"
+    },
+    "c": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:solar_generator",
+    "count": 1
+  }
+}

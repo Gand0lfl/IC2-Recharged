@@ -418,7 +418,7 @@ final class Grid {
             if (cable != null) {
                 nodes.add(new Node(enet.allocateNodeId(), this, NodeType.Conductor));
             } else {
-                if (machine.machine.gridDevice() || machine.machine == Machine.GENERATOR)
+                if (machine.machine.gridDevice() || machine.machine.generator())
                     nodes.add(new Node(enet.allocateNodeId(), this, NodeType.Source));
                 if (machine.machine.gridDevice() || machine.machine.electric())
                     nodes.add(new Node(enet.allocateNodeId(), this, NodeType.Sink));

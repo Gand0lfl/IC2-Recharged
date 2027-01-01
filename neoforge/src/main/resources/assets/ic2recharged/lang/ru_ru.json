@@ -384,5 +384,9 @@
   "item.ic2recharged.fertilizer": "Удобрение",
   "fluid_type.ic2recharged.biogas": "Биогаз",
   "fluid_type.ic2recharged.hydrogen": "Водород",
-  "fluid_type.ic2recharged.oxygen": "Кислород"
+  "fluid_type.ic2recharged.oxygen": "Кислород",
+  "block.ic2recharged.geo_generator": "Геотермальный генератор",
+  "block.ic2recharged.solar_generator": "Солнечная батарея",
+  "block.ic2recharged.semifluid_generator": "Полужидкостный генератор",
+  "fluid_type.ic2recharged.creosote": "Креозот"
 }

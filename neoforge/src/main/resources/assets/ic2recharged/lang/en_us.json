@@ -384,5 +384,9 @@
   "item.ic2recharged.fertilizer": "Fertilizer",
   "fluid_type.ic2recharged.biogas": "Biogas",
   "fluid_type.ic2recharged.hydrogen": "Hydrogen",
-  "fluid_type.ic2recharged.oxygen": "Oxygen"
+  "fluid_type.ic2recharged.oxygen": "Oxygen",
+  "block.ic2recharged.geo_generator": "Geothermal Generator",
+  "block.ic2recharged.solar_generator": "Solar Panel",
+  "block.ic2recharged.semifluid_generator": "Semifluid Generator",
+  "fluid_type.ic2recharged.creosote": "Creosote"
 }

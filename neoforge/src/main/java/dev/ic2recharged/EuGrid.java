@@ -126,7 +126,7 @@ final class EuGrid {
 
         Tile tile = new Tile(this, pos, state, machine);
         registeredTiles.put(pos, tile);
-        if (machine != null && (machine.machine.gridDevice() || machine.machine == Machine.GENERATOR)) sources.add(tile);
+        if (machine != null && (machine.machine.gridDevice() || machine.machine.generator())) sources.add(tile);
         if (tile.cable != null && tile.cable.family.equals("detector")) detectors.add(tile);
         Grid.addTileToGrids(this, tile);
     }
