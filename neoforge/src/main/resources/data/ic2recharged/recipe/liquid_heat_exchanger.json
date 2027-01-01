@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "ABA",
+    "ABA",
+    "CDC"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:glass"
+    },
+    "B": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "C": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "D": {
+      "item": "ic2recharged:heat_conductor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:liquid_heat_exchanger",
+    "count": 1
+  }
+}

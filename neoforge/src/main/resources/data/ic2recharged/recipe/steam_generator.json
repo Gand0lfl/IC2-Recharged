@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:copper_boiler"
+    },
+    "C": {
+      "item": "ic2recharged:heat_conductor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:steam_generator",
+    "count": 1
+  }
+}

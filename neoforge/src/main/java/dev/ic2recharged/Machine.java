@@ -27,6 +27,9 @@ enum Machine {
     ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
     WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
     FLUID_BOTTLER(100, 2), SOLAR_DISTILLER(0, 0), ELECTROLYZER(200, 32, 32000), FERMENTER(0, 0),
+    SOLID_HEAT_GENERATOR(0, 20, 0), FLUID_HEAT_GENERATOR(0, 0, 0), RT_HEAT_GENERATOR(0, 0, 0),
+    LIQUID_HEAT_EXCHANGER(0, 0, 0), STIRLING_GENERATOR(0, 0, 0), STIRLING_KINETIC_GENERATOR(0, 0, 0),
+    STEAM_GENERATOR(0, 0, 0), STEAM_KINETIC_GENERATOR(0, 0, 0), CONDENSER(1, 1, 100000),
     WATER_GENERATOR(0, 2, 4), WIND_GENERATOR(0, 4, 32), RT_GENERATOR(0, 16, 20000),
     KINETIC_GENERATOR(0, 0, 0), MANUAL_KINETIC_GENERATOR(0, 0, 0), ELECTRIC_KINETIC_GENERATOR(1, 1, 10000),
     WIND_KINETIC_GENERATOR(0, 0, 0), WATER_KINETIC_GENERATOR(0, 0, 0),
@@ -77,16 +80,33 @@ enum Machine {
     boolean liquidGenerator() { return this == GEO_GENERATOR || this == SEMIFLUID_GENERATOR; }
     boolean turbine() { return this == WIND_KINETIC_GENERATOR || this == WATER_KINETIC_GENERATOR; }
     boolean mill() { return this == WIND_GENERATOR || this == WATER_GENERATOR; }
-    boolean shaft() { return this == KINETIC_GENERATOR || this == MANUAL_KINETIC_GENERATOR || this == ELECTRIC_KINETIC_GENERATOR; }
+    boolean heatSource() {
+        return this == ELECTRIC_HEAT_GENERATOR || this == SOLID_HEAT_GENERATOR || this == FLUID_HEAT_GENERATOR
+                || this == RT_HEAT_GENERATOR || this == LIQUID_HEAT_EXCHANGER;
+    }
+    boolean thermal() {
+        return heatSource() && this != ELECTRIC_HEAT_GENERATOR || this == STIRLING_GENERATOR
+                || this == STIRLING_KINETIC_GENERATOR || this == STEAM_GENERATOR || this == STEAM_KINETIC_GENERATOR
+                || this == CONDENSER;
+    }
+    boolean converter() { return this == KINETIC_GENERATOR || this == STIRLING_GENERATOR; }
+    boolean shaft() { return converter() || this == STIRLING_KINETIC_GENERATOR || this == STEAM_KINETIC_GENERATOR || this == MANUAL_KINETIC_GENERATOR || this == ELECTRIC_KINETIC_GENERATOR; }
     boolean kinetic() { return shaft() || turbine(); }
-    boolean singleSlot(int slot) { return this == RT_GENERATOR && slot < 6 || this == ELECTRIC_KINETIC_GENERATOR && slot != MachineEntity.POWER; }
-    boolean generator() { return mill() || this == RT_GENERATOR || this == KINETIC_GENERATOR || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
+    boolean singleSlot(int slot) {
+        if (thermal()) return this == RT_HEAT_GENERATOR || this == LIQUID_HEAT_EXCHANGER && slot >= 7
+                || this == CONDENSER && slot >= 3 && slot <= 6 || this == STEAM_KINETIC_GENERATOR && slot == 0;
+        return this == RT_GENERATOR && slot < 6 || this == ELECTRIC_KINETIC_GENERATOR && slot != MachineEntity.POWER; }
+    boolean generator() { return mill() || this == RT_GENERATOR || converter() || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
     boolean fluidProcess() { return this == FLUID_BOTTLER || this == ELECTROLYZER || this == SOLAR_DISTILLER || this == FERMENTER; }
     boolean fluidMachine() { return this == PUMP || this == FLUID_REGULATOR; }
     boolean reservoir() { return portableTank() || this == TANK; }
     int volume() {
         return switch (this) {
             case PUMP, FLUID_BOTTLER, ELECTROLYZER, GEO_GENERATOR -> 8000;
+            case STEAM_GENERATOR, FLUID_HEAT_GENERATOR -> 10000;
+            case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> 2000;
+            case STEAM_KINETIC_GENERATOR -> 21000;
+            case CONDENSER -> 100000;
             case SOLAR_DISTILLER, FERMENTER, SEMIFLUID_GENERATOR -> 10000;
             case FLUID_REGULATOR -> 10000;
             case TANK -> 24000;
@@ -96,7 +116,7 @@ enum Machine {
             default -> liquidRouter() ? 1000 : 0;
         };
     }
-    boolean logistics() { return mill() || kinetic() || this == RT_GENERATOR || liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
+    boolean logistics() { return thermal() || mill() || kinetic() || this == RT_GENERATOR || liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -113,7 +133,12 @@ enum Machine {
             case WEIGHTED_ITEM_DISTRIBUTOR -> 9;
             case WEIGHTED_FLUID_DISTRIBUTOR, FLUID_DISTRIBUTOR -> 2;
             case WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR, WIND_GENERATOR, SOLAR_GENERATOR -> 1;
-            case WATER_GENERATOR -> 2;
+            case WATER_GENERATOR, SOLID_HEAT_GENERATOR, FLUID_HEAT_GENERATOR, STEAM_KINETIC_GENERATOR -> 2;
+            case STIRLING_GENERATOR, STEAM_GENERATOR -> 0;
+            case RT_HEAT_GENERATOR -> 6;
+            case STIRLING_KINETIC_GENERATOR -> 7;
+            case LIQUID_HEAT_EXCHANGER -> 17;
+            case CONDENSER -> 8;
             case RT_GENERATOR -> 7;
             case ELECTRIC_KINETIC_GENERATOR -> 11;
             case MANUAL_KINETIC_GENERATOR, KINETIC_GENERATOR -> 0;
@@ -198,7 +223,7 @@ enum Machine {
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
             else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.heatSource() || machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
             if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
             else if (machine.portableTank()) ITEMS.register(machine.id, () -> new TankItem(machine));
             else ITEMS.registerSimpleBlockItem(machine.block);
@@ -252,13 +277,17 @@ enum Machine {
     }
 
     private static void handlers(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(IHeatSource.CAPABILITY, ENTITY.get(),
+                (be, context) -> be.machine.heatSource() ? be : null);
         event.registerBlockEntity(IKineticSource.CAPABILITY, ENTITY.get(),
-                (be, context) -> be.machine == KINETIC_GENERATOR ? null : be.kinetics);
+                (be, context) -> be.machine.converter() ? null : be.kinetics);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.logistics != null ? be.logistics.fluidPort(side) : be.canner == null ? be.tank : be.canner);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
                 (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
                     @Override public int getSlotLimit(int slot) {
-                        return be.machine == ELECTRIC_HEAT_GENERATOR || be.machine == ELECTRIC_KINETIC_GENERATOR || be.machine.singleSlot(slot) ? 1 : super.getSlotLimit(slot);
+                        if (be.machine == ELECTRIC_HEAT_GENERATOR || be.machine == ELECTRIC_KINETIC_GENERATOR) return 1;
+                        int[] ports = be.getSlotsForFace(side == null ? Direction.DOWN : side);
+                        return slot >= 0 && slot < ports.length && be.machine.singleSlot(ports[slot]) ? 1 : super.getSlotLimit(slot);
                     }
                 });
     }

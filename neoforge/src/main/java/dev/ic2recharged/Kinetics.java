@@ -71,6 +71,8 @@ final class Kinetics implements IKineticSource {
 
     @Override public int getConnectionBandwidth(Direction side) {
         return switch (be.machine) {
+            case STIRLING_KINETIC_GENERATOR -> side == HeatPortBlock.port(be.getBlockState()) ? 2000 : 0;
+            case STEAM_KINETIC_GENERATOR -> side == HeatPortBlock.port(be.getBlockState()) ? (int) ku : 0;
             case MANUAL_KINETIC_GENERATOR -> 1000;
             case ELECTRIC_KINETIC_GENERATOR -> side == HeatPortBlock.port(be.getBlockState()) ? bandwidth() : 0;
             case WATER_KINETIC_GENERATOR, WIND_KINETIC_GENERATOR -> side == facing().getOpposite() ? output() : 0;
@@ -79,6 +81,8 @@ final class Kinetics implements IKineticSource {
     }
 
     @Override public int drawKineticEnergy(Direction side, int request, boolean simulate) {
+        // The steam generator reports its entire instantaneous output even on partial draws.
+        if (be.machine == STEAM_KINETIC_GENERATOR) return getConnectionBandwidth(side);
         if (request <= 0) return 0;
         int taken = Math.min(request, getConnectionBandwidth(side));
         if (!be.machine.turbine()) taken = Math.min(taken, (int) ku);
@@ -90,6 +94,12 @@ final class Kinetics implements IKineticSource {
         Direction side = HeatPortBlock.port(be.getBlockState());
         var pos = be.getBlockPos().relative(side);
         if (!be.getLevel().hasChunkAt(pos)) return 0;
+        if (be.machine == STIRLING_GENERATOR) {
+            var heat = HeatCycle.source(be, side);
+            if (heat == null) return 0;
+            var face = side.getOpposite();
+            return heat.drawHeat(face, simulate ? heat.getConnectionBandwidth(face) : amount, simulate);
+        }
         var source = be.getLevel().getCapability(IKineticSource.CAPABILITY, pos, null);
         if (source == null) return 0;
         var output = side.getOpposite();
@@ -97,17 +107,17 @@ final class Kinetics implements IKineticSource {
     }
 
     double offer() {
-        return maximum = pull(Integer.MAX_VALUE, true) * 0.25;
+        return maximum = pull(Integer.MAX_VALUE, true) * (be.machine == STIRLING_GENERATOR ? 0.5 : 0.25);
     }
 
     void convert(double amount) {
         produced += amount;
-        pull((int) Math.ceil(amount * 4), false);
+        pull((int) Math.ceil(amount * (be.machine == STIRLING_GENERATOR ? 2 : 4)), false);
     }
 
     boolean tick() {
         switch (be.machine) {
-            case KINETIC_GENERATOR -> {
+            case KINETIC_GENERATOR, STIRLING_GENERATOR -> {
                 last = produced;
                 produced = 0;
                 return maximum > 0;

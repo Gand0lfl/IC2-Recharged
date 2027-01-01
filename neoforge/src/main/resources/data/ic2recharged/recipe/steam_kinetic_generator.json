@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "AAA",
+    "BCC",
+    "DAA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:steel_casing"
+    },
+    "B": {
+      "item": "ic2recharged:copper_boiler"
+    },
+    "C": {
+      "item": "ic2recharged:iron_shaft"
+    },
+    "D": {
+      "item": "ic2recharged:fluid_cell"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:steam_kinetic_generator",
+    "count": 1
+  }
+}

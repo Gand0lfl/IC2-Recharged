@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "C": {
+      "item": "ic2recharged:heat_conductor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:fluid_heat_generator",
+    "count": 1
+  }
+}

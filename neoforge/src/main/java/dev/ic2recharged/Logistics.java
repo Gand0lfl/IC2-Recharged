@@ -30,12 +30,19 @@ final class Logistics {
     final FluidTank tank;
     final FluidProcessor processor;
     final Generation generation;
+    final HeatCycle cycle;
     int output, clock;
     private static final int[] STEPS = {1000, 100, 10, 1, -1000, -100, -10, -1};
 
     Logistics(MachineEntity be) {
         this.be = be;
         ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
+            case RT_HEAT_GENERATOR -> IntStream.range(0, 6).toArray();
+            case LIQUID_HEAT_EXCHANGER -> IntStream.range(0, 17).filter(i -> i < 4 || i >= 7).toArray();
+            case STIRLING_KINETIC_GENERATOR -> new int[]{0, 1, 2, 3};
+            case STEAM_GENERATOR, STIRLING_GENERATOR -> new int[0];
+            case STEAM_KINETIC_GENERATOR -> new int[]{0};
+            case CONDENSER -> new int[]{0, 2, 3, 4, 5, 6};
             case SOLAR_GENERATOR, WIND_GENERATOR, WATER_GENERATOR, WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR -> new int[]{0};
             case MANUAL_KINETIC_GENERATOR, KINETIC_GENERATOR -> new int[0];
             case RT_GENERATOR -> IntStream.range(0, 7).toArray();
@@ -55,7 +62,8 @@ final class Logistics {
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
         if (be.machine == Machine.FLUID_REGULATOR) clock = java.util.concurrent.ThreadLocalRandom.current().nextInt(20);
         generation = be.machine.generator() && !be.machine.kinetic() ? new Generation(be) : null;
-        processor = be.machine.fluidProcess() ? new FluidProcessor(be) : null;
+        cycle = be.machine.thermal() ? new HeatCycle(be) : null;
+        processor = be.machine.fluidProcess() || cycle != null && be.machine.volume() > 0 ? new FluidProcessor(be) : null;
         tank = processor != null ? processor.input : be.machine.volume() > 0 ? new FluidTank(be.machine.volume(), fluid -> generation == null || Generation.valid(be.machine, fluid)) {
             @Override protected void onContentsChanged() { be.setChanged(); }
             @Override public int fill(FluidStack fluid, FluidAction action) {
@@ -81,6 +89,7 @@ final class Logistics {
     }
 
     void save(CompoundTag tag, HolderLookup.Provider registry) {
+        if (cycle != null) cycle.save(tag);
         if (filters != null) {
             tag.putByte("defaultroute", (byte) route.ordinal());
             tag.put("filters", ContainerHelper.saveAllItems(new CompoundTag(), filters.getItems(), registry));
@@ -93,6 +102,7 @@ final class Logistics {
     }
 
     void load(CompoundTag tag, HolderLookup.Provider registry) {
+        if (cycle != null) cycle.load(tag);
         if (filters != null) {
             route = Direction.from3DDataValue(tag.getByte("defaultroute"));
             filters.clearContent();
@@ -110,6 +120,7 @@ final class Logistics {
     }
 
     boolean button(int id) {
+        if (be.machine == Machine.STEAM_GENERATOR) return cycle.adjust(id);
         if (be.machine == Machine.FLUID_REGULATOR && id >= 0 && id < 10) {
             if (id < 8) output = Math.clamp(output + STEPS[id], 0, 1000);
             else be.mode = id == 8 ? 1 : 0;
@@ -134,6 +145,7 @@ final class Logistics {
 
     static boolean accepts(Machine machine, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (machine.thermal()) return HeatCycle.accepts(machine, slot, stack);
         if (machine.kinetic()) return Kinetics.accepts(machine, slot, stack);
         if (machine.generator()) return Generation.accepts(machine, slot, stack);
         if (machine.fluidProcess()) return FluidProcessor.accepts(machine, slot, stack);
@@ -175,6 +187,12 @@ final class Logistics {
 
     boolean extract(int slot, Direction side) {
         if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
+        if (cycle != null) return switch (be.machine) {
+            case CONDENSER -> slot == 2;
+            case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> slot == 1 || slot == 3;
+            case SOLID_HEAT_GENERATOR, FLUID_HEAT_GENERATOR -> slot == 1;
+            default -> false;
+        };
         if (be.machine == Machine.RT_GENERATOR) return slot == 6;
         if (be.machine == Machine.ELECTRIC_KINETIC_GENERATOR) return false;
         if (be.machine.turbine()) return true;

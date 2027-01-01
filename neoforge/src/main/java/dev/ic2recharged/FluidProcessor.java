@@ -24,7 +24,8 @@ final class FluidProcessor implements IFluidHandler {
         input = tank(be.machine.volume(), true);
         output = switch (be.machine) {
             case SOLAR_DISTILLER -> tank(10000, false);
-            case FERMENTER -> tank(2000, false);
+            case FERMENTER, LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> tank(2000, false);
+            case STEAM_KINETIC_GENERATOR, CONDENSER -> tank(1000, false);
             default -> null;
         };
     }
@@ -35,7 +36,8 @@ final class FluidProcessor implements IFluidHandler {
         };
     }
 
-    private static boolean validInput(Machine kind, FluidStack fluid) {
+    static boolean validInput(Machine kind, FluidStack fluid) {
+        if (kind.thermal()) return HeatCycle.valid(kind, fluid);
         return switch (kind) {
             case FLUID_BOTTLER -> true;
             case FERMENTER -> fluid.is(BIOMASS.source.get());
@@ -46,8 +48,14 @@ final class FluidProcessor implements IFluidHandler {
     public int getTanks() { return output == null ? 1 : 2; }
     public int getTankCapacity(int index) { return (index == 0 ? input : output).getCapacity(); }
     public FluidStack getFluidInTank(int index) { return (index == 0 ? input : output).getFluid(); }
-    public boolean isFluidValid(int index, FluidStack fluid) { return index == 0 && input.isFluidValid(fluid); }
-    public int fill(FluidStack fluid, FluidAction action) { return input.fill(fluid, action); }
+    public boolean isFluidValid(int index, FluidStack fluid) { return index == 0 ? input.isFluidValid(fluid) : waterInlet(fluid); }
+    private boolean waterInlet(FluidStack fluid) {
+        return be.machine == Machine.STEAM_KINETIC_GENERATOR
+                && (fluid.is(Fluids.WATER) || fluid.is(DISTILLED_WATER.source.get()));
+    }
+    public int fill(FluidStack fluid, FluidAction action) {
+        return (waterInlet(fluid) ? output : input).fill(fluid, action);
+    }
     private FluidTank outlet() { return be.machine == Machine.FLUID_BOTTLER ? input : output; }
     public FluidStack drain(int amount, FluidAction action) {
         return outlet() == null ? FluidStack.EMPTY : outlet().drain(amount, action);
@@ -121,7 +129,7 @@ final class FluidProcessor implements IFluidHandler {
         return true;
     }
 
-    private boolean empty(int to, boolean execute) {
+    boolean empty(int to, boolean execute) {
         if (be.getItem(0).isEmpty() || input.getSpace() == 0) return false;
         var item = FluidUtil.getFluidHandler(be.getItem(0).copyWithCount(1)).orElse(null);
         if (item == null) return false;
@@ -133,7 +141,7 @@ final class FluidProcessor implements IFluidHandler {
         return true;
     }
 
-    private boolean pack(int from, int to, boolean execute) {
+    boolean pack(int from, int to, boolean execute) {
         var source = outlet();
         if (be.getItem(from).isEmpty() || source.isEmpty()) return false;
         var item = FluidUtil.getFluidHandler(be.getItem(from).copyWithCount(1)).orElse(null);
@@ -234,16 +242,9 @@ final class FluidProcessor implements IFluidHandler {
         }
         if (input.getFluidAmount() < 20 || output.getSpace() < 400) return false;
         var face = be.logistics.facing();
-        var pos = be.getBlockPos().relative(face);
-        var world = be.getLevel();
-        if (!world.hasChunkAt(pos) || !(world.getBlockEntity(pos) instanceof MachineEntity heater)
-                || heater.machine != Machine.ELECTRIC_HEAT_GENERATOR) return false;
-        if (HeatPortBlock.port(heater.getBlockState()) == face.getOpposite()) {
-            heater.transmitted = Math.min(100, heater.heat);
-            heater.heat -= heater.transmitted;
-            be.heat += heater.transmitted;
-            if (heater.transmitted > 0) heater.setChanged();
-        }
+        var source = HeatCycle.source(be, face);
+        if (source == null) return false;
+        be.heat += source.drawHeat(face.getOpposite(), 100, false);
         if (be.heat >= 4000) {
             be.heat -= 4000;
             input.drain(20, EXECUTE);

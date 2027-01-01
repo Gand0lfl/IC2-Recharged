@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_leftrightback",
+    "down": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_bottomtop",
+    "up": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_bottomtop",
+    "north": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_front",
+    "east": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_leftrightback",
+    "south": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_leftrightback",
+    "west": "ic2recharged:block/generator/kinetic/stirling_kinetic_generator_leftrightback"
+  }
+}

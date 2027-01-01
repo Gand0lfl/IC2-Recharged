@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "BBB",
+    " C "
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:heat_conductor"
+    },
+    "B": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "C": {
+      "item": "ic2recharged:iron_furnace"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:solid_heat_generator",
+    "count": 1
+  }
+}

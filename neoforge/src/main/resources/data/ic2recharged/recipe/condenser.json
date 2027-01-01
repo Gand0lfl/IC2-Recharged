@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "ABA",
+    "ACA",
+    "BDB"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:fluid_cell"
+    },
+    "B": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "C": {
+      "item": "ic2recharged:machine"
+    },
+    "D": {
+      "item": "ic2recharged:circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:condenser",
+    "count": 1
+  }
+}

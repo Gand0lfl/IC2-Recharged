@@ -61,6 +61,10 @@ final class IndustrialFluids {
         HYDROGEN(14474460, 0, 500, 300),
         OXYGEN(14474460, 0, 500, 300),
         BIOMASS(3632933, 1000, 3000, 300),
+        HOT_COOLANT(11872308, 1000, 3000, 1200),
+        PAHOEHOE_LAVA(8090732, 50000, 250000, 1200),
+        STEAM(12369084, -800, 300, 420),
+        SUPERHEATED_STEAM(13291985, -3000, 100, 600),
         HOT_WATER(4644607, 1000, 1000, 350);
 
         final String id = name().toLowerCase(java.util.Locale.ROOT);

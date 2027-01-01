@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "ACA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:heat_conductor"
+    },
+    "C": {
+      "item": "ic2recharged:generator"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:stirling_generator",
+    "count": 1
+  }
+}

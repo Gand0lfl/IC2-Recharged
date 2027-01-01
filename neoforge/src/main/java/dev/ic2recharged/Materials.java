@@ -89,6 +89,7 @@ final class Materials {
         for (Rotor rotor : Rotor.values())
             ITEMS.registerSimpleItem("rotor_" + rotor.id(), new Item.Properties().durability(rotor.life));
         ITEMS.registerSimpleItem("reactor_chamber");
+        ITEMS.registerSimpleItem("heat_vent", new Item.Properties().stacksTo(1));
         ITEMS.register(bus);
         FEATURES.register(bus);
         SOUNDS.register(bus);

@@ -99,15 +99,7 @@ final class ThermalMachines {
     private static int drawHeat(MachineEntity be) {
         if (be.heat > 50000 || be.getItem(0).isEmpty() && be.progress < 1 && !be.redstoneInput()) return 0;
         var face = HeatPortBlock.port(be.getBlockState());
-        if (be.getLevel().getBlockEntity(be.getBlockPos().relative(face)) instanceof MachineEntity source
-                && source.machine == Machine.ELECTRIC_HEAT_GENERATOR
-                && HeatPortBlock.port(source.getBlockState()) == face.getOpposite()) {
-            source.transmitted = Math.min(source.heat, 50100 - be.heat);
-            source.heat -= source.transmitted;
-            if (source.transmitted > 0) source.setChanged();
-            return source.transmitted;
-        }
-        return 0;
+        return HeatCycle.pull(be, face, 50100 - be.heat);
     }
 
     private static boolean blast(MachineEntity be) {

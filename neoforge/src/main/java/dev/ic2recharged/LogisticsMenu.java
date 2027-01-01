@@ -24,11 +24,37 @@ final class LogisticsMenu extends AbstractContainerMenu {
         owner = be;
         inventory = be == null ? new SimpleContainer(kind.slots()) : be;
         samples = be == null ? new SimpleContainer(42) : be.logistics.filters;
-        data = be == null ? new SimpleContainerData(8) : new ContainerData() {
-            public int getCount() { return 8; }
+        int fields = kind.thermal() || kind.converter() ? 16 : 8;
+        data = be == null ? new SimpleContainerData(fields) : new ContainerData() {
+            public int getCount() { return fields; }
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (kind.converter() && index >= 8) return get(index - 8) >>> 16;
+                if (state.cycle != null && !kind.converter()) {
+                    var cycle = state.cycle;
+                    var output = state.processor == null ? null : state.processor.output;
+                    return switch (index) {
+                        case 0 -> output == null ? 0 : output.getFluidAmount();
+                        case 1 -> (int) Math.min(13, Math.round(13 * be.energy / 100000));
+                        case 2 -> kind == Machine.STEAM_GENERATOR ? cycle.pressure : cycle.limit();
+                        case 3 -> kind == Machine.STEAM_GENERATOR ? cycle.flow : be.transmitted;
+                        case 4 -> kind == Machine.STEAM_GENERATOR ? Math.round(cycle.temperature * 10)
+                                : kind == Machine.STEAM_KINETIC_GENERATOR ? (int) be.kinetics.ku : be.progress;
+                        case 5 -> kind == Machine.STEAM_GENERATOR ? cycle.scale
+                                : kind == Machine.SOLID_HEAT_GENERATOR && be.totalFuel > 0 ? Math.round(13F * be.fuel / be.totalFuel)
+                                : cycle.flooded ? 1 : cycle.venting ? 2 : cycle.throttled ? 3 : 0;
+                        case 6 -> state.tank == null ? 0 : state.tank.getFluidAmount();
+                        case 7 -> state.tank == null ? 0 : BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
+                        case 8, 9, 10 -> get(index - 4) >>> 16;
+                        case 11 -> output == null ? 0 : BuiltInRegistries.FLUID.getId(output.getFluid().getFluid());
+                        case 12 -> cycle.received;
+                        case 13 -> cycle.produced;
+                        case 14 -> BuiltInRegistries.FLUID.getId(cycle.product);
+                        case 15 -> be.rates.tier();
+                        default -> 0;
+                    };
+                }
                 if (be.kinetics != null) return switch (index) {
                     case 0 -> kind.turbine() ? be.kinetics.status() : 0;
                     case 1 -> (int) be.energy;
@@ -83,7 +109,11 @@ final class LogisticsMenu extends AbstractContainerMenu {
         };
         addDataSlots(data);
         height = switch (kind) {
-            case WOODEN_STORAGE_BOX -> 166;
+            case STEAM_GENERATOR -> 220;
+            case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> 204;
+            case CONDENSER -> 184;
+            case SOLID_HEAT_GENERATOR, RT_HEAT_GENERATOR, FLUID_HEAT_GENERATOR, STEAM_KINETIC_GENERATOR,
+                    STIRLING_GENERATOR, WOODEN_STORAGE_BOX -> 166;
             case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
             case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
             case FLUID_DISTRIBUTOR, FLUID_REGULATOR, SOLAR_DISTILLER, FERMENTER, FLUID_BOTTLER -> 184;
@@ -99,6 +129,37 @@ final class LogisticsMenu extends AbstractContainerMenu {
             int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
             for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
         } else switch (kind) {
+            case SOLID_HEAT_GENERATOR -> {
+                slot(0, 81, 46);
+                slot(1, 114, 46);
+            }
+            case FLUID_HEAT_GENERATOR -> {
+                slot(0, 27, 21);
+                slot(1, 27, 54);
+            }
+            case RT_HEAT_GENERATOR -> {
+                for (int i = 0; i < 6; i++) slot(i, 62 + i % 3 * 18, 27 + i / 3 * 18);
+            }
+            case STIRLING_KINETIC_GENERATOR, LIQUID_HEAT_EXCHANGER -> {
+                slot(0, 8, 103);
+                slot(1, 26, 103);
+                slot(2, 134, 103);
+                slot(3, 152, 103);
+                for (int i = 0; i < 3; i++) slot(4 + i, 62 + i * 18, 103);
+                if (kind == Machine.LIQUID_HEAT_EXCHANGER)
+                    for (int i = 0; i < 10; i++) slot(7 + i, 46 + i % 5 * 17, 50 + i / 5 * 22);
+            }
+            case STEAM_KINETIC_GENERATOR -> {
+                slot(0, 80, 26);
+                slot(1, 152, 26);
+            }
+            case CONDENSER -> {
+                slot(0, 26, 73);
+                slot(1, 8, 44);
+                slot(2, 134, 73);
+                for (int i = 0; i < 4; i++) slot(3 + i, 26 + i % 2 * 108, 26 + i / 2 * 18);
+                slot(7, 152, 73);
+            }
             case GEO_GENERATOR, SEMIFLUID_GENERATOR -> {
                 slot(0, 27, 17);
                 slot(1, 115, 49);
@@ -192,11 +253,16 @@ final class LogisticsMenu extends AbstractContainerMenu {
             }
         }
         playerStart = slots.size();
+        if (kind == Machine.STEAM_GENERATOR) return;
         for (int i = 0; i < 36; i++) addSlot(new Slot(player, (i + 9) % 36, (kind == Machine.IRIDIUM_STORAGE_BOX ? 89 : 8) + 18 * (i % 9),
                 height + (i < 27 ? -82 + 18 * (i / 9) : -24)));
     }
 
     int value(int index) {
+        if (kind.converter() && (index == 2 || index == 3))
+            return (data.get(index) & 65535) | data.get(index + 8) << 16;
+        if (kind.thermal() && !kind.converter() && index >= 4 && index <= 6)
+            return (data.get(index) & 65535) | data.get(index + 4) << 16;
         if (index == 6 && (kind.reservoir() || kind.fluidMachine()))
             return (data.get(6) & 65535) | (data.get(5) << 16);
         return data.get(index);
@@ -207,6 +273,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return kind.singleSlot(inventoryIndex) ? 1 : super.getMaxStackSize(); }
             @Override public boolean mayPlace(ItemStack stack) {
                 if (owner != null) return owner.canPlaceItem(inventoryIndex, stack);
+                if (kind == Machine.CONDENSER && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof BatteryItem cell)
+                    return cell.transfer(stack, 1, value(15), false, true) > 0;
                 if (kind == Machine.FLUID_BOTTLER && inventoryIndex == 0 && value(6) > 0)
                     return net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack.copyWithCount(1))
                             .filter(fluid -> fluid.is(BuiltInRegistries.FLUID.byId(value(7) & 65535))).isPresent();

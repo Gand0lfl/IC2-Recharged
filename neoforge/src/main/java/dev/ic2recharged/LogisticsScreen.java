@@ -28,6 +28,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         imageHeight = menu.height;
         background = texture(switch (menu.kind) {
             case FLUID_BOTTLER -> "guibottler";
+            case LIQUID_HEAT_EXCHANGER -> "guiheatsourcefluid";
             case SOLAR_DISTILLER -> "guisolardestiller";
             default -> "gui" + menu.kind.id.replace("_", "");
         });
@@ -49,6 +50,16 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     private void send(int id) { minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id); }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (menu.kind == Machine.STEAM_GENERATOR && button == 0) {
+            for (int id = 0; id < 14; id++) {
+                int bx = id < 8 ? 92 + id % 4 * 10 : 23 + (id - 8) % 3 * 10;
+                int by = id < 4 ? 162 : id < 8 ? 186 : id < 11 ? 25 : 49;
+                if (isHovering(bx, by, 9, 9, x, y)) {
+                    send(id);
+                    return true;
+                }
+            }
+        }
         if (menu.kind == Machine.FLUID_REGULATOR) {
             for (int i = 0; i < 10; i++) {
                 int bx = i >= 8 ? 151 : 102 + i % 4 * 10;
@@ -78,10 +89,16 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        if (menu.kind.generator() || menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2) {
+        if (menu.kind == Machine.SOLID_HEAT_GENERATOR || menu.kind.generator() || menu.kind.box() || menu.kind.reservoir() || menu.kind == Machine.PUMP || menu.kind == Machine.ITEM_BUFFER_2) {
             MachineScreen.panelBackground(g, leftPos, topPos, imageWidth, imageHeight);
             for (var slot : menu.slots) g.blit(COMMON, leftPos + slot.x - 1, topPos + slot.y - 1, 103, 7, 18, 18);
             if (menu.kind.reservoir() || menu.kind == Machine.PUMP) fluidPanel(g);
+            if (menu.kind == Machine.SOLID_HEAT_GENERATOR) {
+                g.blit(background, leftPos + 48, topPos + 45, 47, 44, 81, 36);
+                int fuel = menu.value(5);
+                g.blit(COMMON, leftPos + 81, topPos + 29, 96, 80, 13, 13);
+                g.blit(COMMON, leftPos + 81, topPos + 42 - fuel, 112, 93 - fuel, 13, fuel);
+            }
             if (menu.kind.liquidGenerator()) {
                 gauge(g, fluid(), menu.kind.volume(), 56, 16);
                 g.blit(COMMON, leftPos + 106, topPos + 19, 128, 0, 32, 32);
@@ -110,6 +127,7 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             return;
         }
         g.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        if (menu.kind.thermal()) thermalPanel(g);
         if (menu.kind == Machine.FLUID_REGULATOR || menu.kind == Machine.FLUID_BOTTLER) fluidPanel(g);
         if (menu.kind == Machine.ELECTRIC_KINETIC_GENERATOR) {
             for (int i = 0; i < 10; i++)
@@ -230,8 +248,90 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         }
     }
 
+    private FluidStack secondary() {
+        return menu.value(0) == 0 ? FluidStack.EMPTY :
+                new FluidStack(BuiltInRegistries.FLUID.byId(menu.value(11) & 65535), menu.value(0));
+    }
+
+    private void thermalPanel(GuiGraphics g) {
+        switch (menu.kind) {
+            case FLUID_HEAT_GENERATOR -> gauge(g, fluid(), 10000, 70, 20);
+            case STIRLING_KINETIC_GENERATOR, LIQUID_HEAT_EXCHANGER -> {
+                liquid(g, fluid(), 2000, 19, 47, 12, 44);
+                liquid(g, secondary(), 2000, 145, 47, 12, 44);
+            }
+            case STEAM_GENERATOR -> {
+                liquid(g, fluid(), 10000, 10, 155, 75, 47);
+                int heat = Math.clamp(Math.round(76F * menu.value(4) / 5000), 0, 76);
+                int scale = Math.clamp(Math.round(58F * menu.value(5) / 100000), 0, 58);
+                g.blit(background, leftPos + 13, topPos + 146 - heat, 177, 77 - heat, 7, heat);
+                g.blit(background, leftPos + 155, topPos + 119 - scale, 187, 59 - scale, 7, scale);
+            }
+            case STEAM_KINETIC_GENERATOR -> {
+                liquid(g, secondary(), 1000, 75, 21, 26, 26);
+                if (menu.value(5) > 1) g.blit(background, leftPos + 40, topPos + 21, 176, 0, 30, 26);
+            }
+            case CONDENSER -> {
+                bolt(g, topPos + 26);
+                liquid(g, fluid(), 100000, 46, 27, 84, 33);
+                liquid(g, secondary(), 1000, 46, 74, 84, 15);
+                g.blit(background, leftPos + 47, topPos + 63, 1, 185, Math.min(82, menu.value(4) * 82 / 10000), 7);
+            }
+            default -> {}
+        }
+    }
+
+    private String thermal(String key) {
+        return Component.translatable("ic2recharged.thermal." + key).getString();
+    }
+
+    private void display(GuiGraphics g, String text, int x, int y, int width, int color) {
+        int length = Math.max(1, font.width(text));
+        float zoom = Math.min(1F, (float) width / length);
+        g.pose().pushPose();
+        g.pose().translate(x + width / 2F, y + 4, 0);
+        g.pose().scale(zoom, zoom, 1);
+        g.drawString(font, text, -length / 2, -4, color, false);
+        g.pose().popPose();
+    }
+
+    private void thermalLabels(GuiGraphics g) {
+        int blue = 5752026, green = 2157374;
+        String heat = menu.value(3) + " / " + menu.value(2) + " hU/t";
+        switch (menu.kind) {
+            case SOLID_HEAT_GENERATOR, RT_HEAT_GENERATOR -> display(g, heat, 49, 68, 78, blue);
+            case FLUID_HEAT_GENERATOR -> {
+                display(g, thermal("output") + " " + menu.value(3), 95, 33, 72, blue);
+                display(g, "Max " + menu.value(2) + " hU/t", 95, 52, 72, blue);
+            }
+            case LIQUID_HEAT_EXCHANGER -> display(g, heat, 20, 30, 138, blue);
+            case STEAM_GENERATOR -> {
+                display(g, menu.value(2) + " " + thermal("bar"), 22, 37, 42, green);
+                display(g, menu.value(13) + " mB/t", 66, 27, 81, green);
+                String product = menu.value(13) == 0 ? "" : new FluidStack(
+                        BuiltInRegistries.FLUID.byId(menu.value(14) & 65535), 1).getHoverName().getString();
+                display(g, product, 66, 47, 100, green);
+                display(g, menu.value(12) + " hU/t", 31, 135, 111, green);
+                display(g, menu.value(3) + " mB/t", 91, 174, 59, green);
+            }
+            case STEAM_KINETIC_GENERATOR -> {
+                String status = menu.getSlot(0).getItem().isEmpty() ? "missing" : switch (menu.value(5)) {
+                    case 1 -> "flooded";
+                    case 2 -> "venting";
+                    case 3 -> "throttled";
+                    default -> menu.value(4) > 0 ? "output" : "empty";
+                };
+                boolean error = status.equals("missing") || status.equals("flooded");
+                display(g, thermal(status), 8, 53, 160, error ? 14946604 : green);
+                if (!error) display(g, menu.value(4) + " KU/t", 8, 70, 160, green);
+            }
+            default -> {}
+        }
+    }
+
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
-        if (menu.kind == Machine.KINETIC_GENERATOR) {
+        if (menu.kind.thermal()) thermalLabels(g);
+        if (menu.kind.converter()) {
             var format = new java.text.DecimalFormat("#.#");
             g.drawString(font, Component.translatable("ic2recharged.kinetic.max", format.format(menu.value(2) / 10.0)), 41, 33, 0x404040, false);
             g.drawString(font, Component.translatable("ic2recharged.kinetic.eu", format.format(menu.value(3) / 10.0)), 41, 45, 0x404040, false);
@@ -298,6 +398,32 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         }
         super.render(g, x, y, partial);
         renderTooltip(g, x, y);
+        if (menu.kind == Machine.STEAM_GENERATOR && isHovering(12, 69, 9, 78, x, y))
+            g.renderTooltip(font, Component.literal(menu.value(4) / 10F + " °C"), x, y);
+        if (menu.kind == Machine.STEAM_GENERATOR && isHovering(154, 60, 9, 60, x, y))
+            g.renderTooltip(font, Component.literal(thermal("scale") + " " + menu.value(5) / 1000F + "%"), x, y);
+        if (menu.kind.thermal() && menu.kind.volume() > 0) {
+            boolean input = switch (menu.kind) {
+                case STEAM_GENERATOR -> isHovering(10, 155, 75, 47, x, y);
+                case CONDENSER -> isHovering(46, 27, 84, 33, x, y);
+                case FLUID_HEAT_GENERATOR -> isHovering(70, 20, 20, 55, x, y);
+                case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> isHovering(19, 47, 12, 44, x, y);
+                default -> false;
+            };
+            boolean output = switch (menu.kind) {
+                case STEAM_KINETIC_GENERATOR -> isHovering(75, 21, 26, 26, x, y);
+                case CONDENSER -> isHovering(46, 74, 84, 15, x, y);
+                case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> isHovering(145, 47, 12, 44, x, y);
+                default -> false;
+            };
+            if (input || output) {
+                var content = input ? fluid() : secondary();
+                int capacity = input ? menu.kind.volume() : menu.kind.volume() == 2000 ? 2000 : 1000;
+                var name = content.isEmpty() ? Component.translatable("ic2recharged.tank.empty") : content.getHoverName();
+                g.renderTooltip(font, java.util.List.of(name, Component.literal(content.getAmount() + " / " + capacity + " mB")),
+                        java.util.Optional.empty(), x, y);
+            }
+        }
         if (menu.kind == Machine.SORTING_MACHINE) {
             for (int i = 0; i < 6; i++) if (isHovering(42, 18 + i * 20, 18, 18, x, y))
                 g.renderTooltip(font, Component.translatable("ic2recharged.route." + (menu.value(0) == i ? "default" : "filter")), x, y);

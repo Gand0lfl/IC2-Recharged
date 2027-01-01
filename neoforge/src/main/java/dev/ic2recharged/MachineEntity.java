@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-final class MachineEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+final class MachineEntity extends BaseContainerBlockEntity implements WorldlyContainer, IHeatSource {
     static final int INPUT = 0, POWER = 1, OUTPUT = 2;
     private static final int[] TOP = {INPUT, POWER, OUTPUT}, SIDE = {POWER, INPUT, OUTPUT},
             BOTTOM = {OUTPUT, INPUT, POWER}, CHARGE = {INPUT, POWER}, FUEL = {POWER, INPUT},
@@ -108,7 +108,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     void refreshRates() {
         if (!machine.electric() || machine.kinetic() || machine == Machine.ELECTROLYZER || machine == Machine.FLUID_REGULATOR || machine.specialFurnace() || machine.heatPort()) return;
         int nextSpeed = 0, nextStorage = 0, nextTransformers = 0;
-        for (int i = 3; i < (machine == Machine.SORTING_MACHINE ? 6 : 7); i++) {
+        for (int i = machine == Machine.CONDENSER ? 7 : 3; i < (machine == Machine.CONDENSER ? 8 : machine == Machine.SORTING_MACHINE ? 6 : 7); i++) {
             var stack = items.get(i);
             if (stack.is(Machine.SPEED.get())) nextSpeed += stack.getCount();
             if (stack.is(Machine.STORAGE.get())) nextStorage += stack.getCount();
@@ -277,7 +277,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER) && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
+        if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER || machine == Machine.CONDENSER) && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
             refreshRates();
             return battery.transfer(stack, 1, rates.tier(), false, true) > 0;
         }
@@ -350,6 +350,8 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         boolean active;
         if (be.machine.gridDevice()) active = be.tickGridDevice();
         else active = be.machine == Machine.GENERATOR ? be.generate(level) : be.process(level);
+        // A boiler can rupture during process(). Never put its lit state back into the world.
+        if (be.isRemoved()) return;
         TransferUpgrade.tick(be);
         if (active != state.getValue(MachineBlock.LIT))
             level.setBlock(pos, state.setValue(MachineBlock.LIT, active), 3);
@@ -390,7 +392,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     boolean emits(Direction direction) {
-        if (machine == Machine.KINETIC_GENERATOR) return direction != HeatPortBlock.port(getBlockState());
+        if (machine.converter()) return direction != HeatPortBlock.port(getBlockState());
         if (machine.generator()) return true;
         if (!machine.gridDevice() || !machine.ports(getBlockState(), direction)) return false;
         boolean front = direction == getBlockState().getValue(MachineBlock.FACING);
@@ -406,17 +408,33 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         return Machine.voltage(machine.electric() ? rates.tier() : machine.gridTier + (machine.transformer && !stepUp() ? 1 : 0));
     }
 
+    @Override public int getConnectionBandwidth(Direction side) {
+        if (!machine.heatSource() || HeatPortBlock.port(getBlockState()) != side) return 0;
+        return machine == Machine.ELECTRIC_HEAT_GENERATOR ? ThermalMachines.bandwidth(this) : logistics.cycle.limit();
+    }
+
+    @Override public int drawHeat(Direction side, int request, boolean simulate) {
+        if (!machine.heatSource() || HeatPortBlock.port(getBlockState()) != side || request <= 0) return 0;
+        int amount = Math.min(request, heat);
+        if (!simulate) {
+            transmitted = amount;
+            heat -= amount;
+            if (amount > 0) setChanged();
+        }
+        return amount;
+    }
+
     double offer() {
-        return machine == Machine.KINETIC_GENERATOR ? kinetics.offer() : energy;
+        return machine.converter() ? kinetics.offer() : energy;
     }
 
     void drawEU(double amount) {
-        if (machine == Machine.KINETIC_GENERATOR) kinetics.convert(amount);
+        if (machine.converter()) kinetics.convert(amount);
         else energy -= amount;
     }
 
     int outputVoltage() {
-        if (machine == Machine.KINETIC_GENERATOR) {
+        if (machine.converter()) {
             int tier = 2;
             while (tier < 13 && Machine.voltage(tier) < kinetics.maximum) tier++;
             return Machine.voltage(tier);
@@ -519,6 +537,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (logistics != null) {
+            if (logistics.cycle != null) return logistics.cycle.tick();
             if (kinetics != null) return kinetics.tick();
             if (logistics.generation != null) return logistics.generation.tick();
             if (logistics.processor != null) return logistics.processor.tick();

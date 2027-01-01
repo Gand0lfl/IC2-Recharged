@@ -85,6 +85,15 @@
     "ic2recharged:electric_kinetic_generator",
     "ic2recharged:manual_kinetic_generator",
     "ic2recharged:wind_kinetic_generator",
-    "ic2recharged:water_kinetic_generator"
+    "ic2recharged:water_kinetic_generator",
+    "ic2recharged:solid_heat_generator",
+    "ic2recharged:fluid_heat_generator",
+    "ic2recharged:rt_heat_generator",
+    "ic2recharged:liquid_heat_exchanger",
+    "ic2recharged:stirling_generator",
+    "ic2recharged:stirling_kinetic_generator",
+    "ic2recharged:steam_generator",
+    "ic2recharged:steam_kinetic_generator",
+    "ic2recharged:condenser"
   ]
 }
