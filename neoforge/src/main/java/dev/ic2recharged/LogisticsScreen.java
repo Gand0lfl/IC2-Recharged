@@ -88,6 +88,20 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
                 int filled = Math.round(24F * menu.value(1) / menu.kind.capacity);
                 g.blit(COMMON, leftPos + 110, topPos + 30, 132, 43, filled, 9);
             }
+            if (menu.kind == Machine.WATER_GENERATOR) {
+                int h = Math.round(16F * menu.value(2) / 2000);
+                g.blit(COMMON, leftPos + 82, topPos + 36, 96, 111, 14, 16);
+                g.blit(COMMON, leftPos + 82, topPos + 52 - h, 110, 127 - h, 14, h);
+            }
+            if (menu.kind == Machine.WIND_GENERATOR) {
+                int h = Math.clamp(menu.value(3), 0, 13);
+                g.blit(COMMON, leftPos + 82, topPos + 45, 242, menu.value(4) == 1 ? 77 : 63, 13, 13);
+                g.blit(COMMON, leftPos + 82, topPos + 58 - h, 242, 104 - h, 13, h);
+            }
+            if (menu.kind == Machine.RT_GENERATOR) {
+                g.blit(COMMON, leftPos + 111, topPos + 28, 128, 0, 32, 32);
+                g.blit(COMMON, leftPos + 115, topPos + 39, 132, 43, Math.round(24F * menu.value(1) / 20000), 9);
+            }
             if (menu.kind == Machine.SOLAR_GENERATOR) {
                 var sun = texture("overlay/solar_sun");
                 g.blit(sun, leftPos + 81, topPos + 45, 0, 0, 14, 14, 28, 14);
@@ -97,6 +111,15 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
         }
         g.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
         if (menu.kind == Machine.FLUID_REGULATOR || menu.kind == Machine.FLUID_BOTTLER) fluidPanel(g);
+        if (menu.kind == Machine.ELECTRIC_KINETIC_GENERATOR) {
+            for (int i = 0; i < 10; i++)
+                g.blit(COMMON, leftPos + 43 + i % 5 * 18, topPos + 26 + i / 5 * 18, 103, 7, 18, 18);
+            int h = Math.clamp(Math.round(13F * menu.value(1) / 10000), 0, 13);
+            g.blit(COMMON, leftPos + 8, topPos + 43, 96, 64, 16, 16);
+            g.blit(COMMON, leftPos + 12, topPos + 57 - h, 116, 78 - h, 7, h);
+        }
+        if (menu.kind.turbine() && menu.value(0) == 5)
+            for (int x : new int[]{44, 102}) g.blit(background, leftPos + x, topPos + 20, 176, 0, 30, 26);
         if (menu.kind.fluidProcess()) processPanel(g);
         if (menu.kind == Machine.SORTING_MACHINE) {
             for (int i = 0; i < 6; i++) {
@@ -208,6 +231,33 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
+        if (menu.kind == Machine.KINETIC_GENERATOR) {
+            var format = new java.text.DecimalFormat("#.#");
+            g.drawString(font, Component.translatable("ic2recharged.kinetic.max", format.format(menu.value(2) / 10.0)), 41, 33, 0x404040, false);
+            g.drawString(font, Component.translatable("ic2recharged.kinetic.eu", format.format(menu.value(3) / 10.0)), 41, 45, 0x404040, false);
+        }
+        if (menu.kind == Machine.ELECTRIC_KINETIC_GENERATOR)
+            g.drawCenteredString(font, menu.value(4) + " / 1000 KU/t", 88, 68, 5752026);
+        if (menu.kind.turbine()) {
+            String key = switch (menu.value(0)) {
+                case 1 -> "missing";
+                case 2 -> "space";
+                case 3 -> "weak";
+                case 4 -> "biome";
+                default -> "ku";
+            };
+            var status = Component.translatable("ic2recharged.kinetic." + key, menu.value(4));
+            g.drawString(font, status, 88 - font.width(status) / 2, 52, 2157374, false);
+            var stack = menu.getSlot(0).getItem();
+            if (menu.value(0) == 3 || menu.value(0) == 4) {
+                var hint = Component.translatable(menu.value(0) == 3 ? "ic2recharged.kinetic.height" : "ic2recharged.kinetic.biome_hint");
+                g.drawString(font, hint, 88 - font.width(hint) / 2, 69, 2157374, false);
+            } else if (menu.value(0) != 2 && stack.isDamageableItem()) {
+                int percent = (int) (100 - (float) stack.getDamageValue() / stack.getMaxDamage() * 100);
+                var health = Component.translatable("ic2recharged.kinetic.health", percent);
+                g.drawString(font, health, 88 - font.width(health) / 2, 70, 2157374, false);
+            }
+        }
         int width = menu.kind == Machine.ITEM_BUFFER_2 || menu.kind == Machine.SOLAR_DISTILLER ? 140 : imageWidth - 12;
         float scale = Math.min(1F, (float) width / Math.max(1, font.width(title)));
         g.pose().pushPose();
@@ -272,7 +322,9 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
             g.renderTooltip(font, Component.literal(menu.value(2) + " / 4000 hU"), x, y);
         if (menu.kind == Machine.FERMENTER && isHovering(37, 87, 42, 9, x, y))
             g.renderTooltip(font, Component.literal(menu.value(3) + " / 500 mB"), x, y);
-        if (menu.kind.liquidGenerator() && isHovering(110, 30, 24, 9, x, y))
+        if (menu.kind.liquidGenerator() && isHovering(110, 30, 24, 9, x, y)
+                || menu.kind == Machine.RT_GENERATOR && isHovering(115, 39, 24, 9, x, y)
+                || menu.kind == Machine.ELECTRIC_KINETIC_GENERATOR && isHovering(12, 44, 7, 13, x, y))
             g.renderTooltip(font, Component.literal(menu.value(1) + " / " + menu.kind.capacity + " EU"), x, y);
         if (menu.kind.liquidGenerator() && isHovering(56, 16, 20, 55, x, y)
                 || menu.kind == Machine.SOLAR_DISTILLER && isHovering(37, 43, 53, 18, x, y)

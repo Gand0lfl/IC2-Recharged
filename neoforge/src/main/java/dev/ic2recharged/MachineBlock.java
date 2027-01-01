@@ -58,6 +58,10 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected void openContainer(Level level, BlockPos pos, Player player) {
+        if (machine == Machine.MANUAL_KINETIC_GENERATOR && level.getBlockEntity(pos) instanceof MachineEntity be) {
+            be.kinetics.click(player);
+            return;
+        }
         if (level.getBlockEntity(pos) instanceof MachineEntity be) player.openMenu(be);
     }
 
@@ -74,7 +78,7 @@ class MachineBlock extends AbstractFurnaceBlock {
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (machine.box() || machine.portableTank() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
-        if (level.isClientSide && (machine.logistics() && machine != Machine.PUMP && !machine.liquidGenerator() || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
+        if (level.isClientSide && (machine.logistics() && machine != Machine.PUMP && !machine.mill() && !machine.liquidGenerator() || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> MachineAudio.update(be));
         return createTickerHelper(type, Machine.ENTITY.get(), MachineEntity::tick);

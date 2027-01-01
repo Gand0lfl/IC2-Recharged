@@ -27,6 +27,9 @@ enum Machine {
     ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
     WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
     FLUID_BOTTLER(100, 2), SOLAR_DISTILLER(0, 0), ELECTROLYZER(200, 32, 32000), FERMENTER(0, 0),
+    WATER_GENERATOR(0, 2, 4), WIND_GENERATOR(0, 4, 32), RT_GENERATOR(0, 16, 20000),
+    KINETIC_GENERATOR(0, 0, 0), MANUAL_KINETIC_GENERATOR(0, 0, 0), ELECTRIC_KINETIC_GENERATOR(1, 1, 10000),
+    WIND_KINETIC_GENERATOR(0, 0, 0), WATER_KINETIC_GENERATOR(0, 0, 0),
     GEO_GENERATOR(0, 20, 2400), SOLAR_GENERATOR(0, 1, 2), SEMIFLUID_GENERATOR(0, 32, 32000),
     PUMP(20, 1), FLUID_REGULATOR(1, 10, 10000), TANK(0, 0),
     BRONZE_TANK(0, 0), IRON_TANK(0, 0), STEEL_TANK(0, 0), IRIDIUM_TANK(0, 0),
@@ -72,7 +75,12 @@ enum Machine {
     boolean liquidRouter() { return this == FLUID_DISTRIBUTOR || this == WEIGHTED_FLUID_DISTRIBUTOR; }
     boolean portableTank() { return id.endsWith("_tank"); }
     boolean liquidGenerator() { return this == GEO_GENERATOR || this == SEMIFLUID_GENERATOR; }
-    boolean generator() { return this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
+    boolean turbine() { return this == WIND_KINETIC_GENERATOR || this == WATER_KINETIC_GENERATOR; }
+    boolean mill() { return this == WIND_GENERATOR || this == WATER_GENERATOR; }
+    boolean shaft() { return this == KINETIC_GENERATOR || this == MANUAL_KINETIC_GENERATOR || this == ELECTRIC_KINETIC_GENERATOR; }
+    boolean kinetic() { return shaft() || turbine(); }
+    boolean singleSlot(int slot) { return this == RT_GENERATOR && slot < 6 || this == ELECTRIC_KINETIC_GENERATOR && slot != MachineEntity.POWER; }
+    boolean generator() { return mill() || this == RT_GENERATOR || this == KINETIC_GENERATOR || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
     boolean fluidProcess() { return this == FLUID_BOTTLER || this == ELECTROLYZER || this == SOLAR_DISTILLER || this == FERMENTER; }
     boolean fluidMachine() { return this == PUMP || this == FLUID_REGULATOR; }
     boolean reservoir() { return portableTank() || this == TANK; }
@@ -88,7 +96,7 @@ enum Machine {
             default -> liquidRouter() ? 1000 : 0;
         };
     }
-    boolean logistics() { return liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
+    boolean logistics() { return mill() || kinetic() || this == RT_GENERATOR || liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -104,7 +112,11 @@ enum Machine {
             case SORTING_MACHINE -> 15;
             case WEIGHTED_ITEM_DISTRIBUTOR -> 9;
             case WEIGHTED_FLUID_DISTRIBUTOR, FLUID_DISTRIBUTOR -> 2;
-            case SOLAR_GENERATOR -> 1;
+            case WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR, WIND_GENERATOR, SOLAR_GENERATOR -> 1;
+            case WATER_GENERATOR -> 2;
+            case RT_GENERATOR -> 7;
+            case ELECTRIC_KINETIC_GENERATOR -> 11;
+            case MANUAL_KINETIC_GENERATOR, KINETIC_GENERATOR -> 0;
             case FLUID_BOTTLER -> 8;
             case ELECTROLYZER -> 5;
             case SOLAR_DISTILLER, FERMENTER -> 7;
@@ -133,6 +145,7 @@ enum Machine {
     boolean gridDevice() { return gridTier > 0; }
     boolean twoSlots() { return this == GENERATOR || gridDevice(); }
     boolean ports(BlockState state, Direction side) {
+        if (shaft() && side == HeatPortBlock.port(state)) return false;
         return (!logistics() || electric() || generator()) && this != INDUSTRIAL_WORKBENCH && this != IRON_FURNACE && this != BLAST_FURNACE && !(pad && side == Direction.UP);
     }
 
@@ -185,7 +198,7 @@ enum Machine {
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
             else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
             if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
             else if (machine.portableTank()) ITEMS.register(machine.id, () -> new TankItem(machine));
             else ITEMS.registerSimpleBlockItem(machine.block);
@@ -239,11 +252,13 @@ enum Machine {
     }
 
     private static void handlers(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(IKineticSource.CAPABILITY, ENTITY.get(),
+                (be, context) -> be.machine == KINETIC_GENERATOR ? null : be.kinetics);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.logistics != null ? be.logistics.fluidPort(side) : be.canner == null ? be.tank : be.canner);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
                 (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
                     @Override public int getSlotLimit(int slot) {
-                        return be.machine == ELECTRIC_HEAT_GENERATOR ? 1 : super.getSlotLimit(slot);
+                        return be.machine == ELECTRIC_HEAT_GENERATOR || be.machine == ELECTRIC_KINETIC_GENERATOR || be.machine.singleSlot(slot) ? 1 : super.getSlotLimit(slot);
                     }
                 });
     }

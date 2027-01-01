@@ -36,7 +36,10 @@ final class Logistics {
     Logistics(MachineEntity be) {
         this.be = be;
         ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
-            case SOLAR_GENERATOR -> new int[]{0};
+            case SOLAR_GENERATOR, WIND_GENERATOR, WATER_GENERATOR, WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR -> new int[]{0};
+            case MANUAL_KINETIC_GENERATOR, KINETIC_GENERATOR -> new int[0];
+            case RT_GENERATOR -> IntStream.range(0, 7).toArray();
+            case ELECTRIC_KINETIC_GENERATOR -> IntStream.range(0, 11).filter(i -> i != MachineEntity.POWER).toArray();
             case GEO_GENERATOR, SEMIFLUID_GENERATOR -> new int[]{1, 0, 2};
             case FLUID_BOTTLER -> new int[]{0, 7, 2};
             case ELECTROLYZER -> new int[0];
@@ -51,7 +54,7 @@ final class Logistics {
         };
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
         if (be.machine == Machine.FLUID_REGULATOR) clock = java.util.concurrent.ThreadLocalRandom.current().nextInt(20);
-        generation = be.machine.generator() ? new Generation(be) : null;
+        generation = be.machine.generator() && !be.machine.kinetic() ? new Generation(be) : null;
         processor = be.machine.fluidProcess() ? new FluidProcessor(be) : null;
         tank = processor != null ? processor.input : be.machine.volume() > 0 ? new FluidTank(be.machine.volume(), fluid -> generation == null || Generation.valid(be.machine, fluid)) {
             @Override protected void onContentsChanged() { be.setChanged(); }
@@ -131,6 +134,7 @@ final class Logistics {
 
     static boolean accepts(Machine machine, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (machine.kinetic()) return Kinetics.accepts(machine, slot, stack);
         if (machine.generator()) return Generation.accepts(machine, slot, stack);
         if (machine.fluidProcess()) return FluidProcessor.accepts(machine, slot, stack);
         return switch (machine) {
@@ -171,6 +175,9 @@ final class Logistics {
 
     boolean extract(int slot, Direction side) {
         if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
+        if (be.machine == Machine.RT_GENERATOR) return slot == 6;
+        if (be.machine == Machine.ELECTRIC_KINETIC_GENERATOR) return false;
+        if (be.machine.turbine()) return true;
         if (generation != null) return be.machine.liquidGenerator() ? slot == 1 || slot == 2 : slot == 0;
         if (processor != null) return switch (be.machine) {
             case FLUID_BOTTLER -> slot == 2;

@@ -86,6 +86,9 @@ final class Materials {
         FEATURES.register("ores", () -> new IndustrialFeature(false));
         FEATURES.register("rubber_trees", () -> new IndustrialFeature(true));
         BLOCKS.register(bus);
+        for (Rotor rotor : Rotor.values())
+            ITEMS.registerSimpleItem("rotor_" + rotor.id(), new Item.Properties().durability(rotor.life));
+        ITEMS.registerSimpleItem("reactor_chamber");
         ITEMS.register(bus);
         FEATURES.register(bus);
         SOUNDS.register(bus);

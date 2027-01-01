@@ -28,7 +28,7 @@ final class EuGrid {
     static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((LevelTickEvent.Pre e) -> {
-            if (e.getLevel() instanceof ServerLevel level) network(level).onTickStart();
+            if (e.getLevel() instanceof ServerLevel level) { Wind.tick(level); network(level).onTickStart(); }
         });
         bus.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level) network(level).onTickEnd();
@@ -135,10 +135,11 @@ final class EuGrid {
         boolean active = false;
         for (Tile tile : sources) {
             var source = tile.machine;
+            double offer = source.offer();
             int power = source.outputVoltage();
             int packets = source.machine.transformer && !source.stepUp() ? 4 : 1;
             if (source.machine.gridDevice()) packets = Math.min(packets, (int)Math.floor(source.energy / power));
-            tile.amount = tile.disabled || !source.sendingEnabled() ? 0 : Math.min(source.energy, power * packets);
+            tile.amount = tile.disabled || !source.sendingEnabled() ? 0 : Math.min(offer, power * packets);
             tile.packetCount = packets;
             if (tile.amount > 0) active = true;
         }

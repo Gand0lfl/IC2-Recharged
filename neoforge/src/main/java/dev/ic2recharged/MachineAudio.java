@@ -31,6 +31,8 @@ final class MachineAudio extends AbstractTickableSoundInstance {
         String path = switch (machine) {
             case INDUCTION_FURNACE -> "machines.induction_furnace.induction_" + phase;
             case GEO_GENERATOR, SEMIFLUID_GENERATOR -> "generators.geothermal_loop";
+            case WATER_GENERATOR -> "generators.watermill_loop";
+            case WIND_GENERATOR -> "generators.wind_gen_loop";
             case GENERATOR -> "generators.generator_loop";
             case ELECTRIC_FURNACE -> "machines.electro_furnace.electro_furnace_loop";
             default -> "machines." + machine.id + "_op";

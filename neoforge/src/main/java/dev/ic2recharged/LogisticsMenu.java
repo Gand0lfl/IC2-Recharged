@@ -29,9 +29,20 @@ final class LogisticsMenu extends AbstractContainerMenu {
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (be.kinetics != null) return switch (index) {
+                    case 0 -> kind.turbine() ? be.kinetics.status() : 0;
+                    case 1 -> (int) be.energy;
+                    case 2 -> (int) Math.round(be.kinetics.maximum * 10);
+                    case 3 -> (int) Math.round(be.kinetics.last * 10);
+                    case 4 -> kind == Machine.ELECTRIC_KINETIC_GENERATOR ? be.kinetics.bandwidth() : be.kinetics.output();
+                    default -> 0;
+                };
                 if (state.generation != null) return switch (index) {
                     case 0 -> state.generation.light > 0 ? 1 : 0;
                     case 1 -> (int) be.energy;
+                    case 2 -> be.fuel;
+                    case 3 -> (int) Math.round(state.generation.overheat * 13);
+                    case 4 -> be.angularSpeed > 0 ? 1 : 0;
                     case 6 -> state.tank == null ? 0 : state.tank.getFluidAmount();
                     case 7 -> state.tank == null ? 0 : BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
                     default -> 0;
@@ -76,7 +87,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             case IRON_STORAGE_BOX, BRONZE_STORAGE_BOX -> 202;
             case STEEL_STORAGE_BOX, IRIDIUM_STORAGE_BOX -> 238;
             case FLUID_DISTRIBUTOR, FLUID_REGULATOR, SOLAR_DISTILLER, FERMENTER, FLUID_BOTTLER -> 184;
-            case ELECTROLYZER, GEO_GENERATOR, SEMIFLUID_GENERATOR, SOLAR_GENERATOR -> 166;
+            case KINETIC_GENERATOR, ELECTRIC_KINETIC_GENERATOR, WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR,
+                    WATER_GENERATOR, WIND_GENERATOR, RT_GENERATOR, ELECTROLYZER, GEO_GENERATOR, SEMIFLUID_GENERATOR, SOLAR_GENERATOR -> 166;
             case TANK, BRONZE_TANK, IRON_TANK, STEEL_TANK, IRIDIUM_TANK, PUMP -> 166;
             case ITEM_BUFFER -> 232;
             case ITEM_BUFFER_2 -> 166;
@@ -92,7 +104,18 @@ final class LogisticsMenu extends AbstractContainerMenu {
                 slot(1, 115, 49);
                 slot(2, 27, 53);
             }
-            case SOLAR_GENERATOR -> slot(0, 80, 26);
+            case SOLAR_GENERATOR, WIND_GENERATOR, WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR -> slot(0, 80, 26);
+            case WATER_GENERATOR -> {
+                slot(0, 81, 18);
+                slot(1, 81, 54);
+            }
+            case RT_GENERATOR -> {
+                for (int i = 0; i < 6; i++) slot(i, 31 + i % 3 * 18, 26 + i / 3 * 18);
+            }
+            case ELECTRIC_KINETIC_GENERATOR -> {
+                for (int i = 0; i < 10; i++) slot(i == 0 ? 0 : i + 1, 44 + i % 5 * 18, 27 + i / 5 * 18);
+                slot(1, 8, 62);
+            }
             case FLUID_BOTTLER -> {
                 slot(0, 44, 35);
                 slot(1, 8, 53);
@@ -179,16 +202,17 @@ final class LogisticsMenu extends AbstractContainerMenu {
         return data.get(index);
     }
 
-    private void slot(int index, int x, int y) {
-        addSlot(new Slot(inventory, index, x, y) {
+    private void slot(int inventoryIndex, int x, int y) {
+        addSlot(new Slot(inventory, inventoryIndex, x, y) {
+            @Override public int getMaxStackSize() { return kind.singleSlot(inventoryIndex) ? 1 : super.getMaxStackSize(); }
             @Override public boolean mayPlace(ItemStack stack) {
-                if (owner != null) return owner.canPlaceItem(index, stack);
-                if (kind == Machine.FLUID_BOTTLER && index == 0 && value(6) > 0)
+                if (owner != null) return owner.canPlaceItem(inventoryIndex, stack);
+                if (kind == Machine.FLUID_BOTTLER && inventoryIndex == 0 && value(6) > 0)
                     return net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack.copyWithCount(1))
                             .filter(fluid -> fluid.is(BuiltInRegistries.FLUID.byId(value(7) & 65535))).isPresent();
-                if ((kind == Machine.PUMP || kind == Machine.FLUID_BOTTLER) && index == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
+                if ((kind == Machine.PUMP || kind == Machine.FLUID_BOTTLER) && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
                     return battery.transfer(stack, 1, value(2), false, true) > 0;
-                return Logistics.accepts(kind, index, stack);
+                return Logistics.accepts(kind, inventoryIndex, stack);
             }
         });
     }

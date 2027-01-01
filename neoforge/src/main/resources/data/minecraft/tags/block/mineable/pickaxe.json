@@ -77,6 +77,14 @@
     "ic2recharged:fermenter",
     "ic2recharged:geo_generator",
     "ic2recharged:solar_generator",
-    "ic2recharged:semifluid_generator"
+    "ic2recharged:semifluid_generator",
+    "ic2recharged:water_generator",
+    "ic2recharged:wind_generator",
+    "ic2recharged:rt_generator",
+    "ic2recharged:kinetic_generator",
+    "ic2recharged:electric_kinetic_generator",
+    "ic2recharged:manual_kinetic_generator",
+    "ic2recharged:wind_kinetic_generator",
+    "ic2recharged:water_kinetic_generator"
   ]
 }

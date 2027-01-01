@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "BCD",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:generator"
+    },
+    "C": {
+      "item": "ic2recharged:electric_motor"
+    },
+    "D": {
+      "item": "ic2recharged:iron_shaft"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:kinetic_generator",
+    "count": 1
+  }
+}

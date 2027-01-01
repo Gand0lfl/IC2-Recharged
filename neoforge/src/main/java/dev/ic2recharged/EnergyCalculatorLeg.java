@@ -278,7 +278,7 @@ final class EnergyCalculatorLeg {
         double used = totalOffer - Math.max(0.0, offer);
         if (used > 0.0) {
             tile.amount = Math.max(0, offer);
-            tile.machine.energy -= used;
+            tile.machine.drawEU(used);
             tile.machine.setChanged();
         }
     }

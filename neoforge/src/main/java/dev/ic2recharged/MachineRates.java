@@ -13,6 +13,7 @@ record MachineRates(int ticks, int operations, int demand, int capacity, int tie
         if (machine == Machine.SORTING_MACHINE) return new MachineRates(1, 1, 20, 15000, 2 + transformers);
         if (machine == Machine.INDUCTION_FURNACE) return new MachineRates(4000, 1, 15, 10000, 2);
         if (machine == Machine.ELECTRIC_HEAT_GENERATOR) return new MachineRates(1, 1, 100, 10000, 4);
+        if (machine == Machine.ELECTRIC_KINETIC_GENERATOR) return new MachineRates(1, 1, 0, 10000, 4);
         if (!machine.electric()) return new MachineRates(machine.ticks, 1, machine.rate, machine.capacity, Math.max(1, machine.gridTier));
         double duration = machine.ticks * Math.pow(0.7, speed);
         int operations = (int) Math.ceil(1 / duration);
