@@ -101,6 +101,9 @@
     "ic2recharged:refractory_bricks",
     "ic2recharged:steam_repressurizer",
     "ic2recharged:nuclear_reactor",
-    "ic2recharged:reactor_chamber"
+    "ic2recharged:reactor_chamber",
+    "ic2recharged:reactor_access_hatch",
+    "ic2recharged:reactor_redstone_port",
+    "ic2recharged:reactor_fluid_port"
   ]
 }

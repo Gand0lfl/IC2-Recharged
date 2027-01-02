@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "R R",
+    "ROR",
+    "ROR"
+  ],
+  "key": {
+    "R": {
+      "item": "ic2recharged:rubber"
+    },
+    "O": {
+      "item": "minecraft:orange_dye"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:hazmat_chestplate",
+    "count": 1
+  }
+}

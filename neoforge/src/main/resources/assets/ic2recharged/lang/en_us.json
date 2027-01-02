@@ -474,5 +474,18 @@
   "gui.ic2recharged.reactor.electric": "Nuclear Reactor in EU mode: Output throttled by 50%",
   "item.ic2recharged.reactor.durability": "Durability:",
   "item.ic2recharged.reactor.heatwarning.line1": "Can not be used in Fluid Reactor",
-  "item.ic2recharged.reactor.heatwarning.line2": "Please cool down in the EU Reactor"
+  "item.ic2recharged.reactor.heatwarning.line2": "Please cool down in the EU Reactor",
+  "item.ic2recharged.hazmat_helmet": "Scuba Helmet",
+  "item.ic2recharged.hazmat_chestplate": "Hazmat Suit",
+  "item.ic2recharged.hazmat_leggings": "Hazmat Suit Leggings",
+  "item.ic2recharged.rubber_boots": "Rubber Boots",
+  "item.ic2recharged.iodine_tablet": "Iodine Tablet",
+  "block.ic2recharged.reactor_access_hatch": "Reactor Access Hatch",
+  "block.ic2recharged.reactor_redstone_port": "Reactor Redstone Port",
+  "block.ic2recharged.reactor_fluid_port": "Reactor Fluid Port",
+  "gui.ic2recharged.reactor.hu": "Output: %1$s HU/s",
+  "gui.ic2recharged.reactor.fluid": "Nuclear Reactor in Fluid Cooling mode: Outputting at 100%",
+  "gui.ic2recharged.reactor.port": "Insert a \"Fluid Ejector Upgrade\" to automatically eject HotCoolant",
+  "effect.ic2recharged.radiation": "Radiation",
+  "death.attack.ic2recharged.radiation": "%1$s died from radiation"
 }

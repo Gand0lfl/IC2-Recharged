@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VVV",
+    "VCV",
+    "VVV"
+  ],
+  "key": {
+    "V": {
+      "item": "ic2recharged:reactor_vessel"
+    },
+    "C": {
+      "item": "minecraft:oak_trapdoor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:reactor_access_hatch",
+    "count": 1
+  }
+}

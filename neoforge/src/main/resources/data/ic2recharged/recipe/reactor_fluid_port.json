@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_consuming",
+  "pattern": [
+    "VVV",
+    "VCV",
+    "VVV"
+  ],
+  "key": {
+    "V": {
+      "item": "ic2recharged:reactor_vessel"
+    },
+    "C": {
+      "item": "ic2recharged:fluid_cell"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:reactor_fluid_port",
+    "count": 1
+  }
+}

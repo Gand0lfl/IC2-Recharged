@@ -135,7 +135,7 @@ final class EuGrid {
         boolean active = false;
         for (Tile tile : sources) {
             var reactor = tile.machine.reactor;
-            if (reactor != null) reactor.remaining = reactor.output * 5f;
+            if (reactor != null) reactor.remaining = reactor.cooling.active ? 0 : reactor.output * 5f;
         }
         for (Tile tile : sources) {
             var source = tile.machine;

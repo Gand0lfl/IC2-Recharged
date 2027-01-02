@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " O ",
+    "RGR",
+    "RIR"
+  ],
+  "key": {
+    "R": {
+      "item": "ic2recharged:rubber"
+    },
+    "O": {
+      "item": "minecraft:orange_dye"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "I": {
+      "item": "minecraft:iron_bars"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:hazmat_helmet",
+    "count": 1
+  }
+}

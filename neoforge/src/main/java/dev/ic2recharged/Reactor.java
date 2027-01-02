@@ -21,7 +21,12 @@ final class Reactor {
     double remaining;
     private static final int[] OFFSETS = {-1, 1, -9, 9};
 
-    Reactor(MachineEntity owner) { this.owner = owner; }
+    final ReactorCooling cooling;
+
+    Reactor(MachineEntity owner) {
+        this.owner = owner;
+        cooling = new ReactorCooling(owner);
+    }
 
     int width() {
         int width = 3;
@@ -62,6 +67,7 @@ final class Reactor {
             if (chamber(adjacent)) powered |= level.hasNeighborSignal(adjacent);
         }
         int width = width();
+        powered |= cooling.update(width);
         for (int i = 0; i < 54; i++) {
             if (i % 9 >= width && !owner.getItem(i).isEmpty())
                 Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), owner.removeItemNoUpdate(i));
@@ -69,6 +75,7 @@ final class Reactor {
         float oldOutput = output;
         int oldHeat = owner.heat;
         cycle(width, powered);
+        cooling.convert(emitted);
         if (oldOutput != output || oldHeat != owner.heat)
             level.sendBlockUpdated(pos, owner.getBlockState(), owner.getBlockState(), 2);
         owner.setChanged();
@@ -154,6 +161,7 @@ final class Reactor {
             }
             if (heatRun) {
                 int heat = 4 * ((pulses * pulses + pulses) / 2);
+                if (p.type == MOX && cooling.active && (float) owner.heat / maxHeat > .5f) heat *= 2;
                 for (int offset : OFFSETS) {
                     if (heat <= 0 || !accepts(i, offset)) continue;
                     int share = heat / sinks--;
@@ -267,7 +275,7 @@ final class Reactor {
             }
         }
         if (ratio >= .7f) for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(3)))
-            living.hurt(level.damageSources().magic(), (int) (level.random.nextInt(4) * modifier));
+            living.hurt(level.damageSources().source(Radiation.DAMAGE), (int) (level.random.nextInt(4) * modifier));
         if (ratio >= .5f && level.random.nextFloat() <= modifier) {
             var at = nearby(level, pos);
             if (level.getBlockState(at).is(Blocks.WATER)) level.removeBlock(at, false);

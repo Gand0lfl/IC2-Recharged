@@ -238,11 +238,14 @@ final class LogisticsScreen extends AbstractContainerScreen<LogisticsMenu> {
     }
 
     private void liquid(GuiGraphics g, FluidStack stack, int capacity, int dx, int dy, int w, int h) {
+        drawTank(g, stack, capacity, leftPos + dx, topPos + dy, w, h);
+    }
+
+    static void drawTank(GuiGraphics g, FluidStack stack, int capacity, int x, int y, int w, int h) {
         if (!stack.isEmpty()) {
             var ext = IClientFluidTypeExtensions.of(stack.getFluid());
-            var sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ext.getStillTexture(stack));
+            var sprite = net.minecraft.client.Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ext.getStillTexture(stack));
             int color = ext.getTintColor(stack);
-            int x = leftPos + dx, y = topPos + dy;
             int pixels = capacity == 0 ? h : Math.max(1, h * stack.getAmount() / capacity);
             g.enableScissor(x, y + h - pixels, x + w, y + h);
             g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);

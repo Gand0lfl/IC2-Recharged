@@ -474,5 +474,18 @@
   "gui.ic2recharged.reactor.electric": "Реактор в энергетическом режиме работает на 50%",
   "item.ic2recharged.reactor.durability": "Прочность:",
   "item.ic2recharged.reactor.heatwarning.line1": "Не может использоваться в жидкостном реакторе",
-  "item.ic2recharged.reactor.heatwarning.line2": "Пожалуйста, охладите в EU реакторе"
+  "item.ic2recharged.reactor.heatwarning.line2": "Пожалуйста, охладите в EU реакторе",
+  "item.ic2recharged.hazmat_helmet": "Шлем-акваланг",
+  "item.ic2recharged.hazmat_chestplate": "Защитная куртка",
+  "item.ic2recharged.hazmat_leggings": "Защитные штаны",
+  "item.ic2recharged.rubber_boots": "Резиновые ботинки",
+  "item.ic2recharged.iodine_tablet": "Таблетка иода",
+  "block.ic2recharged.reactor_access_hatch": "Реакторный люк",
+  "block.ic2recharged.reactor_redstone_port": "Реакторный проводник красного сигнала",
+  "block.ic2recharged.reactor_fluid_port": "Реакторный насос-порт",
+  "gui.ic2recharged.reactor.hu": "Выход: %1$s HU/с",
+  "gui.ic2recharged.reactor.fluid": "Реактор в режиме жидкостного охлаждения работает на 100%",
+  "gui.ic2recharged.reactor.port": "Поместите улучшение \"Выталкиватель жидкости\" для выведения горячего хладагента",
+  "effect.ic2recharged.radiation": "Радиация",
+  "death.attack.ic2recharged.radiation": "%1$s умер от радиации"
 }

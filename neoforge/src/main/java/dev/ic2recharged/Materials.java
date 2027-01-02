@@ -72,10 +72,13 @@ final class Materials {
         ITEMS.registerSimpleBlockItem(SAPLING);
         for (String id : MaterialList.ITEMS) {
             if (id.endsWith("_block_cutting_blade")) ITEMS.register(id, () -> new CuttingBlade(id));
+            else if (id.startsWith("nuclear_")) ITEMS.register(id, () -> new Radiation.Resource(id));
             else ITEMS.registerSimpleItem(id);
         }
         ITEMS.register("filled_tin_can", TinCan::new);
         ReactorPart.register(ITEMS);
+        Hazmat.items(ITEMS);
+        ITEMS.register("iodine_tablet", Radiation.Tablet::new);
         for (String id : new String[]{"coffee_beans", "coffee_powder", "weed", "grin_powder",
                 "bobs_yer_uncle_ranks_berry"})
             ITEMS.registerSimpleItem(id);

@@ -18,7 +18,8 @@ class MachineBlock extends AbstractFurnaceBlock {
     final Machine machine;
 
     MachineBlock(Machine machine) {
-        super(machine.box() ? StorageBoxItem.properties(machine)
+        super(machine.reactorWall() ? Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(40, 90)
+                : machine.box() ? StorageBoxItem.properties(machine)
                 : Properties.ofFullCopy(Blocks.FURNACE).strength(machine.nuclear() || machine.kiln() || machine == Machine.STEAM_REPRESSURIZER ? 2 : 3, 10)
                         .sound(machine.kiln() ? SoundType.STONE : SoundType.METAL));
         this.machine = machine;
@@ -27,6 +28,17 @@ class MachineBlock extends AbstractFurnaceBlock {
     @Override protected MapCodec<MachineBlock> codec() { return MapCodec.unit(this); }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return machine.pad ? PAD : super.getShape(state, level, pos, context);
+    }
+
+    @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        if (machine == Machine.REACTOR_CHAMBER) {
+            int count = 0;
+            for (var side : Direction.values())
+                if (context.getLevel().getBlockState(context.getClickedPos().relative(side)).is(Machine.NUCLEAR_REACTOR.block.get()))
+                    count++;
+            if (count != 1) return null;
+        }
+        return super.getStateForPlacement(context);
     }
 
     @Override protected boolean isSignalSource(BlockState state) { return machine.storage(); }
@@ -61,6 +73,12 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected void openContainer(Level level, BlockPos pos, Player player) {
+        if (machine == Machine.REACTOR_REDSTONE_PORT) return;
+        if (machine == Machine.REACTOR_ACCESS_HATCH && level.getBlockEntity(pos) instanceof MachineEntity wall) {
+            var reactor = ReactorCooling.lookup(wall);
+            if (reactor != null) player.openMenu(reactor.owner);
+            return;
+        }
         if (machine == Machine.REACTOR_CHAMBER && level.getBlockEntity(pos) instanceof MachineEntity chamber) {
             var core = chamber.core();
             if (core != null) player.openMenu(core.owner);
@@ -85,6 +103,10 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (machine.reactorWall()) {
+            if (level.isClientSide || machine != Machine.REACTOR_FLUID_PORT) return null;
+            return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> TransferUpgrade.tickSlots(be, 0, 1));
+        }
         if (level.isClientSide && machine.nuclear())
             return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> {
                 Reactor.animate(world, pos, be);
@@ -123,6 +145,7 @@ class MachineBlock extends AbstractFurnaceBlock {
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity be) {
             EuGrid.invalidateNetwork(level, pos);
+            if (be.reactor != null) be.reactor.cooling.disconnect();
             // The loot table copies CONTAINER. Keep the removed entity intact until loot is evaluated.
             if (machine.box() || machine.portableTank()) {
                 level.removeBlockEntity(pos);

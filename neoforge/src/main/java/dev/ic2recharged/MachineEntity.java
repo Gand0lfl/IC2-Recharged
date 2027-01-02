@@ -194,7 +194,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     @Override protected void setItems(NonNullList<ItemStack> value) { items = value; }
     @Override protected Component getDefaultName() { return getBlockState().getBlock().getName(); }
     @Override protected AbstractContainerMenu createMenu(int id, Inventory player) {
-        if (reactor != null) return new ReactorMenu(id, player, this);
+        if (reactor != null || machine == Machine.REACTOR_FLUID_PORT) return new ReactorMenu(id, player, this);
         if (logistics != null) return new LogisticsMenu(id, player, machine, this);
         return new MachineMenu(id, player, this, data);
     }
@@ -207,7 +207,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (batch != null) batch.save(tag, provider);
         if (canner != null) canner.save(tag, provider);
         if (tank != null) tag.putInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water", tank.getFluidAmount());
-        if (reactor != null) tag.putFloat("ReactorOutput", reactor.output);
+        if (reactor != null) {
+            tag.putFloat("ReactorOutput", reactor.output);
+            tag.put("coldTank", reactor.cooling.input.writeToNBT(provider, new CompoundTag()));
+            tag.put("hotTank", reactor.cooling.output.writeToNBT(provider, new CompoundTag()));
+        }
         if (reactor != null || machine == Machine.FERMENTER) tag.putInt("heat", heat);
         if (machine.heatPort()) tag.putInt(machine == Machine.BLAST_FURNACE ? "heat" : "HeatBuffer", heat);
         if (machine == Machine.CENTRIFUGE || machine == Machine.INDUCTION_FURNACE) tag.putShort("heat", (short) heat);
@@ -223,7 +227,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         super.loadAdditional(tag, provider);
         items = NonNullList.withSize(machine.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, provider);
-        if (reactor != null) reactor.output = tag.getFloat("ReactorOutput");
+        if (reactor != null) {
+            reactor.output = tag.getFloat("ReactorOutput");
+            reactor.cooling.input.readFromNBT(provider, tag.getCompound("coldTank"));
+            reactor.cooling.output.readFromNBT(provider, tag.getCompound("hotTank"));
+        }
         refreshRates();
         if (tank != null) tank.restore(tag.getInt(machine == Machine.BLAST_FURNACE ? "Air" : "Water"));
         heat = tag.getInt(machine == Machine.ELECTRIC_HEAT_GENERATOR ? "HeatBuffer" : "heat");
@@ -299,7 +307,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (reactor != null) return slot % 9 < reactor.width() && stack.getItem() instanceof ReactorPart;
+        if (machine == Machine.REACTOR_FLUID_PORT) return stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
+        if (reactor != null) {
+            if (slot >= 54) return ReactorCooling.accepts(slot, stack);
+            return slot % 9 < reactor.width() && ReactorMenu.accepts(stack, reactor.cooling.active);
+        }
         if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER || machine == Machine.CONDENSER) && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
             refreshRates();
             return battery.transfer(stack, 1, rates.tier(), false, true) > 0;
@@ -315,10 +327,10 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         return accepts(level, machine, slot, stack, rates.tier(), mode);
     }
     @Override public int[] getSlotsForFace(Direction side) {
-        if (machine == Machine.REACTOR_CHAMBER) return new int[0];
+        if (machine == Machine.REACTOR_CHAMBER || machine.reactorWall()) return new int[0];
         if (reactor != null) {
             int width = reactor.width();
-            return java.util.stream.IntStream.range(0, 54).filter(i -> i % 9 < width).toArray();
+            return java.util.stream.IntStream.range(0, reactor.cooling.active ? 58 : 54).filter(i -> i >= 54 || i % 9 < width).toArray();
         }
         if (logistics != null) return logistics.ports;
         if (machine.gridDevice()) return machine.transformer ? NO_SLOTS : side == Direction.UP ? CHARGE : FUEL;
@@ -364,7 +376,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        if (reactor != null) return slot % 9 < reactor.width();
+        if (reactor != null) return slot >= 54 ? slot >= 56 : slot % 9 < reactor.width();
         if (logistics != null) return logistics.extract(slot, side);
         if (batch != null) return slot == OUTPUT || slot >= 15 && slot < 24
                 && (!side.getAxis().isHorizontal() || getItem(OUTPUT).isEmpty());
@@ -458,7 +470,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
     double offer() {
         if (machine.nuclear()) {
             Reactor source = core();
-            return source == null ? 0 : source.remaining;
+            return source == null || source.cooling.active ? 0 : source.remaining;
         }
         return machine.converter() ? kinetics.offer() : energy;
     }

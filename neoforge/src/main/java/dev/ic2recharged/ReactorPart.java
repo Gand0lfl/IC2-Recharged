@@ -72,6 +72,11 @@ final class ReactorPart extends Item {
         else stack.set(IC2Port.REACTOR_WEAR.get(), value);
     }
 
+    @Override public void inventoryTick(ItemStack stack, net.minecraft.world.level.Level level,
+                                        net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+        if (rod()) Radiation.expose(entity, 10, 100);
+    }
+
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         if (limit > 0) lines.add(Component.translatable("item.ic2recharged.reactor.durability")
                 .append(" " + (limit - wear(stack)) + "/" + limit));

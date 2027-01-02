@@ -9,7 +9,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class EnergyNetSettings {
-    private static final ResourceKey<DamageType> ELECTRICITY = ResourceKey.create(Registries.DAMAGE_TYPE,
+    static final ResourceKey<DamageType> ELECTRICITY = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(IC2Port.MOD_ID, "electricity"));
 
     static final ModConfigSpec SPEC;

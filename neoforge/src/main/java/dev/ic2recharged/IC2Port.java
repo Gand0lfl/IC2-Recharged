@@ -50,6 +50,7 @@ public final class IC2Port {
     public IC2Port(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, EnergyNetSettings.SPEC);
         IndustrialFluids.register(bus);
+        Hazmat.register(bus);
         Materials.register(bus);
         COMPONENTS.register(bus);
         ITEMS.register(bus);
