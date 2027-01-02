@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_reactor",
+  "result": {
+    "id": "ic2recharged:quad_uranium_fuel_rod",
+    "count": 1
+  },
+  "pattern": [
+    "UIU",
+    "CIC",
+    "UIU"
+  ],
+  "key": {
+    "U": {
+      "item": "ic2recharged:uranium_fuel_rod"
+    },
+    "I": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    }
+  }
+}

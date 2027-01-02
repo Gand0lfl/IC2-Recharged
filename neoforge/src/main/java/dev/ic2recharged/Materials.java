@@ -75,8 +75,7 @@ final class Materials {
             else ITEMS.registerSimpleItem(id);
         }
         ITEMS.register("filled_tin_can", TinCan::new);
-        ITEMS.registerSimpleItem("uranium_fuel_rod", new Item.Properties().stacksTo(1));
-        ITEMS.registerSimpleItem("mox_fuel_rod", new Item.Properties().stacksTo(1));
+        ReactorPart.register(ITEMS);
         for (String id : new String[]{"coffee_beans", "coffee_powder", "weed", "grin_powder",
                 "bobs_yer_uncle_ranks_berry"})
             ITEMS.registerSimpleItem(id);
@@ -91,8 +90,6 @@ final class Materials {
         BLOCKS.register(bus);
         for (Rotor rotor : Rotor.values())
             ITEMS.registerSimpleItem("rotor_" + rotor.id(), new Item.Properties().durability(rotor.life));
-        ITEMS.registerSimpleItem("reactor_chamber");
-        ITEMS.registerSimpleItem("heat_vent", new Item.Properties().stacksTo(1));
         ITEMS.register(bus);
         FEATURES.register(bus);
         SOUNDS.register(bus);

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:thick_neutron_reflector",
+    "count": 1
+  },
+  "pattern": [
+    "CRC",
+    "RCR",
+    "CRC"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    },
+    "R": {
+      "item": "ic2recharged:neutron_reflector"
+    }
+  }
+}

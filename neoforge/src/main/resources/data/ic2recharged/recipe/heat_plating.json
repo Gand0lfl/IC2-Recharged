@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:heat_plating",
+    "count": 1
+  },
+  "pattern": [
+    "CCC",
+    "CcC",
+    "CCC"
+  ],
+  "key": {
+    "c": {
+      "item": "ic2recharged:plating"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    }
+  }
+}

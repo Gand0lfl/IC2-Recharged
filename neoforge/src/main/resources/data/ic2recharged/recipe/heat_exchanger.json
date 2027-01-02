@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:heat_exchanger",
+    "count": 1
+  },
+  "pattern": [
+    "CcC",
+    "TCT",
+    "CTC"
+  ],
+  "key": {
+    "c": {
+      "item": "ic2recharged:circuit"
+    },
+    "T": {
+      "item": "ic2recharged:tin_plate"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    }
+  }
+}

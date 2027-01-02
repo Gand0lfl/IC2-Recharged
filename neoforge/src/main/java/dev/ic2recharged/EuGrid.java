@@ -134,6 +134,10 @@ final class EuGrid {
     void transfer() {
         boolean active = false;
         for (Tile tile : sources) {
+            var reactor = tile.machine.reactor;
+            if (reactor != null) reactor.remaining = reactor.output * 5f;
+        }
+        for (Tile tile : sources) {
             var source = tile.machine;
             double offer = source.offer();
             int power = source.outputVoltage();

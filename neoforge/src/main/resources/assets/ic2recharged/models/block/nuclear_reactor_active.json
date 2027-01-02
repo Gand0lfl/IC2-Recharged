@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable_with_bottom",
+  "textures": {
+    "side": "ic2recharged:block/generator/reactor/nuclear_reactor_leftrightback_active",
+    "top": "ic2recharged:block/generator/reactor/nuclear_reactor_top",
+    "bottom": "ic2recharged:block/generator/reactor/nuclear_reactor_bottom",
+    "front": "ic2recharged:block/generator/reactor/nuclear_reactor_front_active"
+  }
+}

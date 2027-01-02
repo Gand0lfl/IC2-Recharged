@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:reactor_heat_vent",
+    "count": 1
+  },
+  "pattern": [
+    "CCC",
+    "CVC",
+    "CCC"
+  ],
+  "key": {
+    "V": {
+      "item": "ic2recharged:heat_vent"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    }
+  }
+}

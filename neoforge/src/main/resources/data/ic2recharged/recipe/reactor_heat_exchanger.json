@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:reactor_heat_exchanger",
+    "count": 1
+  },
+  "pattern": [
+    "CCC",
+    "CSC",
+    "CCC"
+  ],
+  "key": {
+    "S": {
+      "item": "ic2recharged:heat_exchanger"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    }
+  }
+}

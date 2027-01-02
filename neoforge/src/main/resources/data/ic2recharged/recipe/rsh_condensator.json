@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:rsh_condensator",
+    "count": 1
+  },
+  "pattern": [
+    "RRR",
+    "RVR",
+    "RSR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "V": {
+      "item": "ic2recharged:heat_vent"
+    },
+    "S": {
+      "item": "ic2recharged:heat_exchanger"
+    }
+  }
+}

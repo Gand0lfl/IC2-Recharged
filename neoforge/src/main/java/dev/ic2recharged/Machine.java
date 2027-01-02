@@ -32,6 +32,7 @@ enum Machine {
     SOLID_HEAT_GENERATOR(0, 20, 0), FLUID_HEAT_GENERATOR(0, 0, 0), RT_HEAT_GENERATOR(0, 0, 0),
     LIQUID_HEAT_EXCHANGER(0, 0, 0), STIRLING_GENERATOR(0, 0, 0), STIRLING_KINETIC_GENERATOR(0, 0, 0),
     STEAM_GENERATOR(0, 0, 0), STEAM_KINETIC_GENERATOR(0, 0, 0), CONDENSER(1, 1, 100000),
+    NUCLEAR_REACTOR(0, 0), REACTOR_CHAMBER(0, 0),
     WATER_GENERATOR(0, 2, 4), WIND_GENERATOR(0, 4, 32), RT_GENERATOR(0, 16, 20000),
     KINETIC_GENERATOR(0, 0, 0), MANUAL_KINETIC_GENERATOR(0, 0, 0), ELECTRIC_KINETIC_GENERATOR(1, 1, 10000),
     WIND_KINETIC_GENERATOR(0, 0, 0), WATER_KINETIC_GENERATOR(0, 0, 0),
@@ -97,10 +98,12 @@ enum Machine {
     boolean shaft() { return converter() || this == STIRLING_KINETIC_GENERATOR || this == STEAM_KINETIC_GENERATOR || this == MANUAL_KINETIC_GENERATOR || this == ELECTRIC_KINETIC_GENERATOR; }
     boolean kinetic() { return shaft() || turbine(); }
     boolean singleSlot(int slot) {
+        if (nuclear()) return true;
         if (thermal()) return this == RT_HEAT_GENERATOR || this == LIQUID_HEAT_EXCHANGER && slot >= 7
                 || this == CONDENSER && slot >= 3 && slot <= 6 || this == STEAM_KINETIC_GENERATOR && slot == 0;
         return this == RT_GENERATOR && slot < 6 || this == ELECTRIC_KINETIC_GENERATOR && slot != MachineEntity.POWER; }
-    boolean generator() { return mill() || this == RT_GENERATOR || converter() || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
+    boolean nuclear() { return this == NUCLEAR_REACTOR || this == REACTOR_CHAMBER; }
+    boolean generator() { return nuclear() || mill() || this == RT_GENERATOR || converter() || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
     boolean fluidProcess() { return this == FLUID_BOTTLER || this == ELECTROLYZER || this == SOLAR_DISTILLER || this == FERMENTER; }
     boolean fluidMachine() { return this == PUMP || this == FLUID_REGULATOR; }
     boolean tankDisplay() { return reservoir() || this == COKE_KILN_GRATE; }
@@ -133,6 +136,8 @@ enum Machine {
         return switch (this) {
             case ORE_WASHING_PLANT, ELECTRIC_HEAT_GENERATOR -> 11;
             case CENTRIFUGE -> 9;
+            case NUCLEAR_REACTOR -> 54;
+            case REACTOR_CHAMBER -> 0;
             case ITEM_BUFFER -> 50;
             case ITEM_BUFFER_2 -> 13;
             case SORTING_MACHINE -> 15;
@@ -192,6 +197,10 @@ enum Machine {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD);
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MOD);
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
+    static final DeferredHolder<RecipeSerializer<?>, ReactorRecipe.Serializer> REACTOR_RECIPE =
+            SERIALIZERS.register("crafting_reactor", ReactorRecipe.Serializer::new);
+    static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<CondensatorRecipe>> RECHARGE =
+            SERIALIZERS.register("crafting_condensator", () -> new SimpleCraftingRecipeSerializer<>(CondensatorRecipe::new));
     static final DeferredHolder<RecipeSerializer<?>, RefractoryRecipe.Serializer> REFRACTORY_RECIPE =
             SERIALIZERS.register("crafting_refractory", RefractoryRecipe.Serializer::new);
     static final DeferredHolder<RecipeSerializer<?>, ConsumingRecipe.Serializer> CONSUMING =
@@ -201,6 +210,8 @@ enum Machine {
     static final DeferredHolder<RecipeSerializer<?>, AssemblyRecipe.Serializer> ASSEMBLY_SERIALIZER =
             SERIALIZERS.register("uu_assembly_bench", AssemblyRecipe.Serializer::new);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
+    static final DeferredHolder<MenuType<?>, MenuType<ReactorMenu>> REACTOR_MENU =
+            MENUS.register("nuclear_reactor", () -> new MenuType<>(ReactorMenu::new, FeatureFlags.DEFAULT_FLAGS));
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
     static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
     static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
@@ -230,7 +241,7 @@ enum Machine {
         for (var machine : values()) {
             if (machine.logistics()) machine.logisticsMenu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
-            else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
+            else if (!machine.nuclear()) machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
             machine.block = BLOCKS.register(machine.id, () -> machine.kilnPort() || machine.heatSource() || machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
             if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
@@ -300,12 +311,22 @@ enum Machine {
                 (be, context) -> be.machine.converter() ? null : be.kinetics);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ENTITY.get(), (be, side) -> be.logistics != null ? be.logistics.fluidPort(side) : be.canner == null ? be.tank : be.canner);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(),
-                (be, side) -> new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
-                    @Override public int getSlotLimit(int slot) {
-                        if (be.machine == ELECTRIC_HEAT_GENERATOR || be.machine == ELECTRIC_KINETIC_GENERATOR) return 1;
-                        int[] ports = be.getSlotsForFace(side == null ? Direction.DOWN : side);
-                        return slot >= 0 && slot < ports.length && be.machine.singleSlot(ports[slot]) ? 1 : super.getSlotLimit(slot);
+                (be, side) -> {
+                    if (be.machine == REACTOR_CHAMBER) {
+                        var reactor = be.core();
+                        return reactor == null ? null : inventory(reactor.owner, side);
                     }
+                    return inventory(be, side);
                 });
+    }
+
+    private static SidedInvWrapper inventory(MachineEntity be, Direction side) {
+        return new SidedInvWrapper(be, side == null ? Direction.DOWN : side) {
+            @Override public int getSlotLimit(int slot) {
+                if (be.machine == ELECTRIC_HEAT_GENERATOR || be.machine == ELECTRIC_KINETIC_GENERATOR || be.reactor != null) return 1;
+                int[] ports = be.getSlotsForFace(side == null ? Direction.DOWN : side);
+                return slot >= 0 && slot < ports.length && be.machine.singleSlot(ports[slot]) ? 1 : super.getSlotLimit(slot);
+            }
+        };
     }
 }

@@ -28,6 +28,9 @@ public final class IC2Port {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TRANSFER_SIDE =
             COMPONENTS.registerComponentType("transfer_side", b -> b.persistent(Codec.intRange(1, 6))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REACTOR_WEAR =
+            COMPONENTS.registerComponentType("reactor_wear", b -> b.persistent(Codec.intRange(0, 120000))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> EU =
             COMPONENTS.registerComponentType("eu", b -> b.persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE));

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:advanced_heat_vent",
+    "count": 1
+  },
+  "pattern": [
+    "#V#",
+    "#D#",
+    "#V#"
+  ],
+  "key": {
+    "V": {
+      "item": "ic2recharged:heat_vent"
+    },
+    "#": {
+      "item": "minecraft:iron_bars"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  }
+}

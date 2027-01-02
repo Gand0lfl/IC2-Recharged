@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:component_heat_vent",
+    "count": 1
+  },
+  "pattern": [
+    "#T#",
+    "TVT",
+    "#T#"
+  ],
+  "key": {
+    "V": {
+      "item": "ic2recharged:heat_vent"
+    },
+    "#": {
+      "item": "minecraft:iron_bars"
+    },
+    "T": {
+      "item": "ic2recharged:tin_plate"
+    }
+  }
+}

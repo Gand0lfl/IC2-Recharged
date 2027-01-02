@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_reactor",
+  "result": {
+    "id": "ic2recharged:heat_storage",
+    "count": 1
+  },
+  "pattern": [
+    " T ",
+    "TWT",
+    " T "
+  ],
+  "key": {
+    "W": {
+      "item": "ic2recharged:filled_cell"
+    },
+    "T": {
+      "item": "ic2recharged:tin_plate"
+    }
+  }
+}

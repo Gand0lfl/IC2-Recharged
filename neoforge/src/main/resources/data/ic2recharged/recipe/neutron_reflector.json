@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:neutron_reflector",
+    "count": 1
+  },
+  "pattern": [
+    "TcT",
+    "cCc",
+    "TcT"
+  ],
+  "key": {
+    "c": {
+      "item": "ic2recharged:coal_dust"
+    },
+    "C": {
+      "item": "ic2recharged:copper_plate"
+    },
+    "T": {
+      "item": "ic2recharged:tin_dust"
+    }
+  }
+}

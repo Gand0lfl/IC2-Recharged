@@ -265,6 +265,11 @@ final class EnergyCalculatorLeg {
         }
 
         double totalOffer = tile.amount;
+        // The hull and its chambers share a single offer, even on disjoint grids.
+        if (tile.machine.machine.nuclear()) {
+            totalOffer = Math.min(totalOffer, tile.machine.offer());
+            if (totalOffer <= 0) return;
+        }
 
         assert totalOffer > 0.0;
 

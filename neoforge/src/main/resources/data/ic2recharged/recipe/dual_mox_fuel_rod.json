@@ -1,0 +1,18 @@
+{
+  "type": "ic2recharged:crafting_reactor",
+  "result": {
+    "id": "ic2recharged:dual_mox_fuel_rod",
+    "count": 1
+  },
+  "pattern": [
+    "UIU"
+  ],
+  "key": {
+    "U": {
+      "item": "ic2recharged:mox_fuel_rod"
+    },
+    "I": {
+      "item": "ic2recharged:iron_plate"
+    }
+  }
+}

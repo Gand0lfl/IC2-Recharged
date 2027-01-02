@@ -19,7 +19,7 @@ class MachineBlock extends AbstractFurnaceBlock {
 
     MachineBlock(Machine machine) {
         super(machine.box() ? StorageBoxItem.properties(machine)
-                : Properties.ofFullCopy(Blocks.FURNACE).strength(machine.kiln() || machine == Machine.STEAM_REPRESSURIZER ? 2 : 3, 10)
+                : Properties.ofFullCopy(Blocks.FURNACE).strength(machine.nuclear() || machine.kiln() || machine == Machine.STEAM_REPRESSURIZER ? 2 : 3, 10)
                         .sound(machine.kiln() ? SoundType.STONE : SoundType.METAL));
         this.machine = machine;
     }
@@ -50,6 +50,8 @@ class MachineBlock extends AbstractFurnaceBlock {
     @Override protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
             BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
             net.minecraft.world.phys.BlockHitResult hit) {
+        if (machine.nuclear() && stack.is(Machine.REACTOR_CHAMBER.block.get().asItem()))
+            return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (machine.portableTank() && net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent()) {
             if (level.isClientSide || net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
                 return net.minecraft.world.ItemInteractionResult.SUCCESS;
@@ -59,6 +61,11 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override protected void openContainer(Level level, BlockPos pos, Player player) {
+        if (machine == Machine.REACTOR_CHAMBER && level.getBlockEntity(pos) instanceof MachineEntity chamber) {
+            var core = chamber.core();
+            if (core != null) player.openMenu(core.owner);
+            return;
+        }
         if (machine == Machine.MANUAL_KINETIC_GENERATOR && level.getBlockEntity(pos) instanceof MachineEntity be) {
             be.kinetics.click(player);
             return;
@@ -78,7 +85,12 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (machine.kilnPort()) return null;
+        if (level.isClientSide && machine.nuclear())
+            return createTickerHelper(type, Machine.ENTITY.get(), (world, pos, current, be) -> {
+                Reactor.animate(world, pos, be);
+                if (be.reactor != null) MachineAudio.update(be);
+            });
+        if (machine.kilnPort() || machine == Machine.REACTOR_CHAMBER) return null;
         if (level.isClientSide && machine == Machine.COKE_KILN)
             return createTickerHelper(type, Machine.ENTITY.get(), CokeKiln::animate);
         if (machine.box() || machine.portableTank() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
@@ -93,6 +105,19 @@ class MachineBlock extends AbstractFurnaceBlock {
         if (!old.is(this) || old.getValue(FACING) != state.getValue(FACING)
                 || machine.transformer && old.getValue(LIT) != state.getValue(LIT))
             EuGrid.invalidateNetwork(level, pos);
+    }
+
+    @Override protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block neighbor,
+                                               BlockPos neighborPos, boolean moving) {
+        super.neighborChanged(state, world, pos, neighbor, neighborPos, moving);
+        if (!world.isClientSide && machine == Machine.REACTOR_CHAMBER
+                && world.getBlockEntity(pos) instanceof MachineEntity chamber) {
+            chamber.invalidateCapabilities();
+            if (chamber.core() == null) {
+                world.removeBlock(pos, false);
+                Block.popResource(world, pos, new net.minecraft.world.item.ItemStack(this));
+            }
+        }
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {

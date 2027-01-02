@@ -41,6 +41,10 @@ final class ElectricalExplosion {
         explode(level, pos, 2.5F, 0.75F, false);
     }
 
+    static void reactor(ServerLevel level, BlockPos pos, float strength) {
+        explode(level, pos, strength, 0.01F, false);
+    }
+
     static void thermal(ServerLevel level, BlockPos pos, boolean rupture) {
         if (rupture) level.removeBlock(pos, false);
         explode(level, pos, rupture ? 10 : 1, rupture ? 0.01F : 1, true);

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:iridium_reflector",
+    "count": 1
+  },
+  "pattern": [
+    "RCR",
+    "RIR",
+    "RCR"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:dense_copper_plate"
+    },
+    "R": {
+      "item": "ic2recharged:thick_neutron_reflector"
+    },
+    "I": {
+      "item": "ic2recharged:iridium"
+    }
+  }
+}

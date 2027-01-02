@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:nuclear_reactor",
+    "count": 1
+  },
+  "pattern": [
+    "PcP",
+    "CCC",
+    "PGP"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:reactor_chamber"
+    },
+    "c": {
+      "item": "ic2recharged:advanced_circuit"
+    },
+    "G": {
+      "item": "ic2recharged:generator"
+    },
+    "P": {
+      "item": "ic2recharged:dense_lead_plate"
+    }
+  }
+}

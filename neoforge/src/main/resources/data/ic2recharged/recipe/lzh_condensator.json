@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:lzh_condensator",
+    "count": 1
+  },
+  "pattern": [
+    "RVR",
+    "CLC",
+    "RSR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "V": {
+      "item": "ic2recharged:reactor_heat_vent"
+    },
+    "S": {
+      "item": "ic2recharged:reactor_heat_exchanger"
+    },
+    "C": {
+      "item": "ic2recharged:rsh_condensator"
+    },
+    "L": {
+      "item": "minecraft:lapis_block"
+    }
+  }
+}

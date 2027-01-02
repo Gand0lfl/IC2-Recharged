@@ -1,8 +1,3 @@
 {
-  "parent": "block/cube_bottom_top",
-  "textures": {
-    "side": "ic2recharged:block/generator/reactor/reactor_chamber_sides",
-    "bottom": "ic2recharged:block/generator/reactor/reactor_chamber_bottom",
-    "top": "ic2recharged:block/generator/reactor/reactor_chamber_top"
-  }
+  "parent": "ic2recharged:block/reactor_chamber"
 }

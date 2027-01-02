@@ -69,8 +69,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @SubscribeEvent
     public static void register(RegisterMenuScreensEvent event) {
+        event.register(Machine.REACTOR_MENU.get(), ReactorScreen::new);
         event.register(Machine.FILTER_MENU.get(), FilterScreen::new);
         for (var machine : Machine.values()) {
+            if (machine.nuclear()) continue;
             if (machine.logistics()) event.register(machine.logisticsMenu.get(), LogisticsScreen::new);
             else event.register(machine.menu.get(), MachineScreen::new);
         }

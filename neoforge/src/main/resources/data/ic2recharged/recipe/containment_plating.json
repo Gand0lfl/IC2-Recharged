@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "ic2recharged:containment_plating",
+    "count": 1
+  },
+  "ingredients": [
+    {
+      "item": "ic2recharged:plating"
+    },
+    {
+      "item": "ic2recharged:alloy"
+    },
+    {
+      "item": "ic2recharged:alloy"
+    }
+  ]
+}

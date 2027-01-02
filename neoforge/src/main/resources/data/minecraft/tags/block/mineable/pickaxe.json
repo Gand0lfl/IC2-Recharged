@@ -99,6 +99,8 @@
     "ic2recharged:coke_kiln_hatch",
     "ic2recharged:coke_kiln_grate",
     "ic2recharged:refractory_bricks",
-    "ic2recharged:steam_repressurizer"
+    "ic2recharged:steam_repressurizer",
+    "ic2recharged:nuclear_reactor",
+    "ic2recharged:reactor_chamber"
   ]
 }

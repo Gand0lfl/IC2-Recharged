@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "ic2recharged:hex_heat_storage",
+    "count": 1
+  },
+  "pattern": [
+    "TCT",
+    "TcT",
+    "TCT"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:tri_heat_storage"
+    },
+    "T": {
+      "item": "ic2recharged:tin_plate"
+    },
+    "c": {
+      "item": "ic2recharged:iron_plate"
+    }
+  }
+}
