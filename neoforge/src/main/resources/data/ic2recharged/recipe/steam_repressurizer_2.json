@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "BCB",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "B": {
+      "item": "ic2recharged:iron_tank"
+    },
+    "C": {
+      "item": "ic2recharged:copper_boiler"
+    },
+    "D": {
+      "item": "ic2recharged:heat_conductor"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:steam_repressurizer",
+    "count": 1
+  }
+}

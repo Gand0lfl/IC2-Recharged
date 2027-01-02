@@ -29,6 +29,8 @@ final class Materials {
     static final DeferredHolder<SoundEvent, SoundEvent> TAP_SOUND = SOUNDS.register("tools.treetap",
             id -> SoundEvent.createVariableRangeEvent(id));
     static final Map<String, DeferredBlock<Block>> ROCKS = new LinkedHashMap<>();
+    static final DeferredBlock<Block> REFRACTORY = BLOCKS.registerSimpleBlock("refractory_bricks",
+            Properties.ofFullCopy(Blocks.BRICKS).strength(2, 10).requiresCorrectToolForDrops());
     static final DeferredBlock<RubberTree.Log> LOG = BLOCKS.register("rubber_wood", RubberTree.Log::new);
     static final DeferredBlock<LeavesBlock> LEAVES = BLOCKS.register("rubber_leaves",
             () -> new LeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)));
@@ -64,6 +66,7 @@ final class Materials {
             }
         });
         ITEMS.registerSimpleBlockItem(fence);
+        ITEMS.registerSimpleBlockItem(REFRACTORY);
         ITEMS.registerSimpleBlockItem(LOG);
         ITEMS.registerSimpleBlockItem(LEAVES);
         ITEMS.registerSimpleBlockItem(SAPLING);

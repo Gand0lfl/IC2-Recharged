@@ -94,7 +94,7 @@ final class HeatCycle {
             case LIQUID_HEAT_EXCHANGER -> f.is(Fluids.LAVA) || f.is(HOT_COOLANT.source.get());
             case STIRLING_KINETIC_GENERATOR -> f.is(Fluids.WATER);
             case STEAM_GENERATOR -> f.is(Fluids.WATER) || f.is(DISTILLED_WATER.source.get());
-            case CONDENSER, STEAM_KINETIC_GENERATOR -> f.is(STEAM.source.get()) || f.is(SUPERHEATED_STEAM.source.get());
+            case STEAM_REPRESSURIZER, CONDENSER, STEAM_KINETIC_GENERATOR -> f.is(STEAM.source.get()) || f.is(SUPERHEATED_STEAM.source.get());
             default -> false;
         };
     }
@@ -157,6 +157,10 @@ final class HeatCycle {
             case LIQUID_HEAT_EXCHANGER -> exchange(p);
             case STIRLING_GENERATOR -> be.kinetics.tick();
             case STIRLING_KINETIC_GENERATOR -> stirling(p);
+            case STEAM_REPRESSURIZER -> {
+                repressurize(p, ExternalSteam.FLUID);
+                yield false;
+            }
             case STEAM_GENERATOR -> boiler(p);
             case STEAM_KINETIC_GENERATOR -> turbine(p);
             case CONDENSER -> condense(p);
@@ -244,6 +248,30 @@ final class HeatCycle {
         p.input.drain(batches, EXECUTE);
         p.output.fill(new FluidStack(HOT_WATER.source.get(), batches), EXECUTE);
         return true;
+    }
+
+    // Forge 1.12 used the unqualified name "steam". Never feed our own IC2 steam back into the cycle.
+    static final class ExternalSteam {
+        static final Fluid FLUID = BuiltInRegistries.FLUID.keySet().stream()
+                .filter(id -> id.getPath().equals("steam") && !id.getNamespace().equals(IC2Port.MOD_ID))
+                .sorted().map(BuiltInRegistries.FLUID::get)
+                .filter(fluid -> fluid.defaultFluidState().isSource()).findFirst().orElse(Fluids.EMPTY);
+    }
+
+    void repressurize(FluidProcessor p, Fluid steam) {
+        if (steam == Fluids.EMPTY || p.input.getFluidAmount() < 10) return;
+        int target = p.input.getFluidAmount() / 10;
+        int before = be.heat;
+        if (be.heat < target) be.heat += collect(target, null);
+        int amount = p.input.getFluid().is(STEAM.source.get()) ? 16 : 32;
+        var portion = new FluidStack(steam, amount);
+        while (be.heat > 0 && p.input.getFluidAmount() >= 10
+                && p.output.fill(portion, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == amount) {
+            be.heat--;
+            p.input.drain(10, EXECUTE);
+            p.output.fill(portion, EXECUTE);
+        }
+        if (before != be.heat) be.setChanged();
     }
 
     private boolean condense(FluidProcessor p) {

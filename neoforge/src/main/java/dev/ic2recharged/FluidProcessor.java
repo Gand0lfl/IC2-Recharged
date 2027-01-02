@@ -23,7 +23,7 @@ final class FluidProcessor implements IFluidHandler {
         this.be = be;
         input = tank(be.machine.volume(), true);
         output = switch (be.machine) {
-            case SOLAR_DISTILLER -> tank(10000, false);
+            case STEAM_REPRESSURIZER, SOLAR_DISTILLER -> tank(10000, false);
             case FERMENTER, LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> tank(2000, false);
             case STEAM_KINETIC_GENERATOR, CONDENSER -> tank(1000, false);
             default -> null;

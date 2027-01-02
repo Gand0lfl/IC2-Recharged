@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "ic2recharged:block/steam/refractory_bricks"
+  }
+}

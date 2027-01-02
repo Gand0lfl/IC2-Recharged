@@ -27,6 +27,8 @@ enum Machine {
     ITEM_BUFFER(0, 0), ITEM_BUFFER_2(0, 0), SORTING_MACHINE(1, 1, 15000),
     WEIGHTED_ITEM_DISTRIBUTOR(0, 0), WEIGHTED_FLUID_DISTRIBUTOR(0, 0),
     FLUID_BOTTLER(100, 2), SOLAR_DISTILLER(0, 0), ELECTROLYZER(200, 32, 32000), FERMENTER(0, 0),
+    COKE_KILN(0, 0, 0), COKE_KILN_HATCH(0, 0, 0), COKE_KILN_GRATE(0, 0, 0),
+    STEAM_REPRESSURIZER(0, 0, 0),
     SOLID_HEAT_GENERATOR(0, 20, 0), FLUID_HEAT_GENERATOR(0, 0, 0), RT_HEAT_GENERATOR(0, 0, 0),
     LIQUID_HEAT_EXCHANGER(0, 0, 0), STIRLING_GENERATOR(0, 0, 0), STIRLING_KINETIC_GENERATOR(0, 0, 0),
     STEAM_GENERATOR(0, 0, 0), STEAM_KINETIC_GENERATOR(0, 0, 0), CONDENSER(1, 1, 100000),
@@ -84,10 +86,12 @@ enum Machine {
         return this == ELECTRIC_HEAT_GENERATOR || this == SOLID_HEAT_GENERATOR || this == FLUID_HEAT_GENERATOR
                 || this == RT_HEAT_GENERATOR || this == LIQUID_HEAT_EXCHANGER;
     }
+    boolean kiln() { return this == COKE_KILN || kilnPort(); }
+    boolean kilnPort() { return this == COKE_KILN_HATCH || this == COKE_KILN_GRATE; }
     boolean thermal() {
         return heatSource() && this != ELECTRIC_HEAT_GENERATOR || this == STIRLING_GENERATOR
                 || this == STIRLING_KINETIC_GENERATOR || this == STEAM_GENERATOR || this == STEAM_KINETIC_GENERATOR
-                || this == CONDENSER;
+                || this == STEAM_REPRESSURIZER || this == CONDENSER;
     }
     boolean converter() { return this == KINETIC_GENERATOR || this == STIRLING_GENERATOR; }
     boolean shaft() { return converter() || this == STIRLING_KINETIC_GENERATOR || this == STEAM_KINETIC_GENERATOR || this == MANUAL_KINETIC_GENERATOR || this == ELECTRIC_KINETIC_GENERATOR; }
@@ -99,11 +103,13 @@ enum Machine {
     boolean generator() { return mill() || this == RT_GENERATOR || converter() || this == GENERATOR || this == SOLAR_GENERATOR || liquidGenerator(); }
     boolean fluidProcess() { return this == FLUID_BOTTLER || this == ELECTROLYZER || this == SOLAR_DISTILLER || this == FERMENTER; }
     boolean fluidMachine() { return this == PUMP || this == FLUID_REGULATOR; }
+    boolean tankDisplay() { return reservoir() || this == COKE_KILN_GRATE; }
     boolean reservoir() { return portableTank() || this == TANK; }
     int volume() {
         return switch (this) {
             case PUMP, FLUID_BOTTLER, ELECTROLYZER, GEO_GENERATOR -> 8000;
-            case STEAM_GENERATOR, FLUID_HEAT_GENERATOR -> 10000;
+            case COKE_KILN_GRATE -> 64000;
+            case STEAM_REPRESSURIZER, STEAM_GENERATOR, FLUID_HEAT_GENERATOR -> 10000;
             case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> 2000;
             case STEAM_KINETIC_GENERATOR -> 21000;
             case CONDENSER -> 100000;
@@ -116,7 +122,7 @@ enum Machine {
             default -> liquidRouter() ? 1000 : 0;
         };
     }
-    boolean logistics() { return thermal() || mill() || kinetic() || this == RT_GENERATOR || liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
+    boolean logistics() { return kiln() || thermal() || mill() || kinetic() || this == RT_GENERATOR || liquidGenerator() || this == SOLAR_GENERATOR || fluidProcess() || reservoir() || fluidMachine() || box() || this == FLUID_DISTRIBUTOR || weighted() || this == ITEM_BUFFER || this == ITEM_BUFFER_2 || this == SORTING_MACHINE; }
     boolean batch() { return this == BATCH_CRAFTER || this == UU_ASSEMBLY_BENCH; }
     boolean multiOutput() { return this == ORE_WASHING_PLANT || this == CENTRIFUGE; }
     boolean canning() { return this == CANNER || this == SOLID_CANNER; }
@@ -134,7 +140,8 @@ enum Machine {
             case WEIGHTED_FLUID_DISTRIBUTOR, FLUID_DISTRIBUTOR -> 2;
             case WIND_KINETIC_GENERATOR, WATER_KINETIC_GENERATOR, WIND_GENERATOR, SOLAR_GENERATOR -> 1;
             case WATER_GENERATOR, SOLID_HEAT_GENERATOR, FLUID_HEAT_GENERATOR, STEAM_KINETIC_GENERATOR -> 2;
-            case STIRLING_GENERATOR, STEAM_GENERATOR -> 0;
+            case COKE_KILN, COKE_KILN_HATCH -> 1;
+            case COKE_KILN_GRATE, STEAM_REPRESSURIZER, STIRLING_GENERATOR, STEAM_GENERATOR -> 0;
             case RT_HEAT_GENERATOR -> 6;
             case STIRLING_KINETIC_GENERATOR -> 7;
             case LIQUID_HEAT_EXCHANGER -> 17;
@@ -185,6 +192,8 @@ enum Machine {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD);
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, MOD);
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
+    static final DeferredHolder<RecipeSerializer<?>, RefractoryRecipe.Serializer> REFRACTORY_RECIPE =
+            SERIALIZERS.register("crafting_refractory", RefractoryRecipe.Serializer::new);
     static final DeferredHolder<RecipeSerializer<?>, ConsumingRecipe.Serializer> CONSUMING =
             SERIALIZERS.register("crafting_consuming", ConsumingRecipe.Serializer::new);
     static final DeferredHolder<RecipeType<?>, RecipeType<AssemblyRecipe>> ASSEMBLY =
@@ -223,9 +232,17 @@ enum Machine {
                     (id, player) -> new LogisticsMenu(id, player, machine, null), FeatureFlags.DEFAULT_FLAGS));
             else machine.menu = MENUS.register(machine.id, () -> new MenuType<>(
                     (id, player) -> new MachineMenu(id, player, machine), FeatureFlags.DEFAULT_FLAGS));
-            machine.block = BLOCKS.register(machine.id, () -> machine.heatSource() || machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
+            machine.block = BLOCKS.register(machine.id, () -> machine.kilnPort() || machine.heatSource() || machine.shaft() || machine.heatPort() || machine.weighted() || machine == FERMENTER || machine.fluidMachine() || machine == FLUID_DISTRIBUTOR ? new HeatPortBlock(machine) : new MachineBlock(machine));
             if (machine.box()) ITEMS.register(machine.id, () -> new StorageBoxItem(machine));
             else if (machine.portableTank()) ITEMS.register(machine.id, () -> new TankItem(machine));
+            else if (machine == COKE_KILN) ITEMS.register(machine.id, () -> new net.minecraft.world.item.BlockItem(
+                    machine.block.get(), new Item.Properties()) {
+                @Override public void appendHoverText(ItemStack stack, TooltipContext context,
+                        java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                    for (int i = 0; i < 3; i++)
+                        lines.add(net.minecraft.network.chat.Component.translatable("ic2recharged.kiln.layer" + i));
+                }
+            });
             else ITEMS.registerSimpleBlockItem(machine.block);
             if (machine == METAL_FORMER) {
                 for (String operation : new String[]{"extruding", "rolling", "cutting"}) {

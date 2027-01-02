@@ -94,6 +94,11 @@
     "ic2recharged:stirling_kinetic_generator",
     "ic2recharged:steam_generator",
     "ic2recharged:steam_kinetic_generator",
-    "ic2recharged:condenser"
+    "ic2recharged:condenser",
+    "ic2recharged:coke_kiln",
+    "ic2recharged:coke_kiln_hatch",
+    "ic2recharged:coke_kiln_grate",
+    "ic2recharged:refractory_bricks",
+    "ic2recharged:steam_repressurizer"
   ]
 }

@@ -434,5 +434,15 @@
   "ic2recharged.thermal.empty": "No steam",
   "ic2recharged.thermal.output": "Output",
   "ic2recharged.thermal.bar": "bar",
-  "item.ic2recharged.heat_vent": "Heat Vent"
+  "item.ic2recharged.heat_vent": "Heat Vent",
+  "block.ic2recharged.coke_kiln": "Coke Kiln",
+  "block.ic2recharged.coke_kiln_hatch": "Coke Kiln Hatch",
+  "block.ic2recharged.coke_kiln_grate": "Coke Kiln Grate",
+  "block.ic2recharged.refractory_bricks": "Refractory Bricks",
+  "block.ic2recharged.steam_repressurizer": "Steam Re-Pressurizer",
+  "ic2recharged.thermal.noSteam": "NO STEAM",
+  "ic2recharged.thermal.found": "FOUND",
+  "ic2recharged.kiln.layer0": "Build a 3×3 refractory brick base with the grate in the center.",
+  "ic2recharged.kiln.layer1": "Leave the middle hollow and put the controller in the center of a wall.",
+  "ic2recharged.kiln.layer2": "Place the hatch in the center of a 3×3 refractory brick roof."
 }

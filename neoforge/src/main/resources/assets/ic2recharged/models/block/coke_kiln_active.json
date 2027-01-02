@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "ic2recharged:block/steam/refractory_bricks",
+    "down": "ic2recharged:block/steam/refractory_bricks",
+    "up": "ic2recharged:block/steam/refractory_bricks",
+    "north": "ic2recharged:block/steam/coke_kiln_active",
+    "east": "ic2recharged:block/steam/refractory_bricks",
+    "south": "ic2recharged:block/steam/refractory_bricks",
+    "west": "ic2recharged:block/steam/refractory_bricks"
+  }
+}

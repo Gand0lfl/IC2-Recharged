@@ -19,7 +19,8 @@ class MachineBlock extends AbstractFurnaceBlock {
 
     MachineBlock(Machine machine) {
         super(machine.box() ? StorageBoxItem.properties(machine)
-                : Properties.ofFullCopy(Blocks.FURNACE).strength(3, 10).sound(SoundType.METAL));
+                : Properties.ofFullCopy(Blocks.FURNACE).strength(machine.kiln() || machine == Machine.STEAM_REPRESSURIZER ? 2 : 3, 10)
+                        .sound(machine.kiln() ? SoundType.STONE : SoundType.METAL));
         this.machine = machine;
     }
 
@@ -77,6 +78,9 @@ class MachineBlock extends AbstractFurnaceBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (machine.kilnPort()) return null;
+        if (level.isClientSide && machine == Machine.COKE_KILN)
+            return createTickerHelper(type, Machine.ENTITY.get(), CokeKiln::animate);
         if (machine.box() || machine.portableTank() || machine == Machine.INDUSTRIAL_WORKBENCH) return null;
         if (level.isClientSide && (machine.logistics() && machine != Machine.PUMP && !machine.mill() && !machine.liquidGenerator() || machine.batch() || machine.auxiliaryInput() || machine.heatPort() || machine.gridDevice() || machine.multiOutput() || machine == Machine.METAL_FORMER)) return null;
         if (level.isClientSide)

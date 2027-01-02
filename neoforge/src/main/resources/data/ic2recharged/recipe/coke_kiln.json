@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:refractory_bricks"
+    },
+    {
+      "item": "ic2recharged:iron_plate"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:coke_kiln",
+    "count": 1
+  }
+}

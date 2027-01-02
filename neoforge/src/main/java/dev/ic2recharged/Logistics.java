@@ -30,6 +30,7 @@ final class Logistics {
     final FluidTank tank;
     final FluidProcessor processor;
     final Generation generation;
+    final CokeKiln kiln;
     final HeatCycle cycle;
     int output, clock;
     private static final int[] STEPS = {1000, 100, 10, 1, -1000, -100, -10, -1};
@@ -37,6 +38,8 @@ final class Logistics {
     Logistics(MachineEntity be) {
         this.be = be;
         ports = be.machine.box() ? IntStream.range(0, be.machine.slots()).toArray() : switch (be.machine) {
+            case COKE_KILN, COKE_KILN_HATCH -> new int[]{0};
+            case STEAM_REPRESSURIZER, COKE_KILN_GRATE -> new int[0];
             case RT_HEAT_GENERATOR -> IntStream.range(0, 6).toArray();
             case LIQUID_HEAT_EXCHANGER -> IntStream.range(0, 17).filter(i -> i < 4 || i >= 7).toArray();
             case STIRLING_KINETIC_GENERATOR -> new int[]{0, 1, 2, 3};
@@ -61,19 +64,20 @@ final class Logistics {
         };
         filters = be.machine == Machine.SORTING_MACHINE ? new SimpleContainer(42) : null;
         if (be.machine == Machine.FLUID_REGULATOR) clock = java.util.concurrent.ThreadLocalRandom.current().nextInt(20);
+        kiln = be.machine == Machine.COKE_KILN ? new CokeKiln(be) : null;
         generation = be.machine.generator() && !be.machine.kinetic() ? new Generation(be) : null;
         cycle = be.machine.thermal() ? new HeatCycle(be) : null;
         processor = be.machine.fluidProcess() || cycle != null && be.machine.volume() > 0 ? new FluidProcessor(be) : null;
         tank = processor != null ? processor.input : be.machine.volume() > 0 ? new FluidTank(be.machine.volume(), fluid -> generation == null || Generation.valid(be.machine, fluid)) {
             @Override protected void onContentsChanged() { be.setChanged(); }
             @Override public int fill(FluidStack fluid, FluidAction action) {
-                return be.machine == Machine.PUMP ? 0 : super.fill(fluid, action);
+                return be.machine == Machine.PUMP || be.machine == Machine.COKE_KILN_GRATE ? 0 : super.fill(fluid, action);
             }
             @Override public FluidStack drain(int amount, FluidAction action) {
-                return be.machine.reservoir() || be.machine == Machine.PUMP ? super.drain(amount, action) : FluidStack.EMPTY;
+                return be.machine.reservoir() || be.machine == Machine.PUMP || be.machine == Machine.COKE_KILN_GRATE ? super.drain(amount, action) : FluidStack.EMPTY;
             }
             @Override public FluidStack drain(FluidStack fluid, FluidAction action) {
-                return be.machine.reservoir() || be.machine == Machine.PUMP ? super.drain(fluid, action) : FluidStack.EMPTY;
+                return be.machine.reservoir() || be.machine == Machine.PUMP || be.machine == Machine.COKE_KILN_GRATE ? super.drain(fluid, action) : FluidStack.EMPTY;
             }
         } : null;
     }
@@ -81,6 +85,7 @@ final class Logistics {
     Direction facing() { return HeatPortBlock.port(be.getBlockState()); }
 
     IFluidHandler fluidPort(Direction side) {
+        if (be.machine == Machine.COKE_KILN_GRATE) return side == facing() ? tank : null;
         if (generation != null) return tank;
         if (processor != null) return processor;
         if (be.machine.reservoir() || be.machine == Machine.PUMP) return tank;
@@ -89,6 +94,7 @@ final class Logistics {
     }
 
     void save(CompoundTag tag, HolderLookup.Provider registry) {
+        if (kiln != null) tag.putInt("operationLength", kiln.length);
         if (cycle != null) cycle.save(tag);
         if (filters != null) {
             tag.putByte("defaultroute", (byte) route.ordinal());
@@ -102,6 +108,7 @@ final class Logistics {
     }
 
     void load(CompoundTag tag, HolderLookup.Provider registry) {
+        if (kiln != null) kiln.length = tag.getInt("operationLength");
         if (cycle != null) cycle.load(tag);
         if (filters != null) {
             route = Direction.from3DDataValue(tag.getByte("defaultroute"));
@@ -145,6 +152,7 @@ final class Logistics {
 
     static boolean accepts(Machine machine, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (machine.kiln()) return machine == Machine.COKE_KILN_HATCH;
         if (machine.thermal()) return HeatCycle.accepts(machine, slot, stack);
         if (machine.kinetic()) return Kinetics.accepts(machine, slot, stack);
         if (machine.generator()) return Generation.accepts(machine, slot, stack);
@@ -180,12 +188,14 @@ final class Logistics {
     }
 
     boolean insert(int slot, ItemStack stack, Direction side) {
+        if (be.machine == Machine.COKE_KILN_HATCH && side != facing()) return false;
         if (be.machine == Machine.ITEM_BUFFER && side.getAxis().isHorizontal() && slot >= 24) return false;
         for (int port : ports) if (slot == port) return be.canPlaceItem(slot, stack);
         return false;
     }
 
     boolean extract(int slot, Direction side) {
+        if (be.machine.kiln()) return be.machine == Machine.COKE_KILN;
         if (be.machine == Machine.WEIGHTED_ITEM_DISTRIBUTOR) return false;
         if (cycle != null) return switch (be.machine) {
             case CONDENSER -> slot == 2;

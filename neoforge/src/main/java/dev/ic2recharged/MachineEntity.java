@@ -537,6 +537,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             }
         }
         if (logistics != null) {
+            if (logistics.kiln != null) return logistics.kiln.tick();
             if (logistics.cycle != null) return logistics.cycle.tick();
             if (kinetics != null) return kinetics.tick();
             if (logistics.generation != null) return logistics.generation.tick();

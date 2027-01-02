@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_refractory",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:clay_ball"
+    },
+    "B": {
+      "item": "minecraft:brick"
+    },
+    "C": {
+      "item": "minecraft:water_bucket"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:refractory_bricks",
+    "count": 1
+  }
+}

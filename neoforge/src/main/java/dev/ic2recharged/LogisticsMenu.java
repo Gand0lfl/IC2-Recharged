@@ -30,6 +30,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             public void set(int index, int value) {}
             public int get(int index) {
                 var state = be.logistics;
+                if (state.kiln != null) return index == 0 && state.kiln.length > 0
+                        ? Math.round(13F * be.progress / state.kiln.length) : 0;
                 if (kind.converter() && index >= 8) return get(index - 8) >>> 16;
                 if (state.cycle != null && !kind.converter()) {
                     var cycle = state.cycle;
@@ -51,7 +53,9 @@ final class LogisticsMenu extends AbstractContainerMenu {
                         case 12 -> cycle.received;
                         case 13 -> cycle.produced;
                         case 14 -> BuiltInRegistries.FLUID.getId(cycle.product);
-                        case 15 -> be.rates.tier();
+                        case 15 -> kind == Machine.STEAM_REPRESSURIZER
+                                ? (HeatCycle.ExternalSteam.FLUID == net.minecraft.world.level.material.Fluids.EMPTY ? 0 : 1)
+                                : be.rates.tier();
                         default -> 0;
                     };
                 }
@@ -83,7 +87,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
                     case 6 -> state.tank.getFluidAmount();
                     default -> BuiltInRegistries.FLUID.getId(state.tank.getFluid().getFluid());
                 };
-                if (kind.reservoir() || kind.fluidMachine()) return switch (index) {
+                if (kind.tankDisplay() || kind.fluidMachine()) return switch (index) {
                     case 0 -> be.mode;
                     case 1 -> (int) Math.min(13, Math.round(13 * be.energy / be.rates.capacity()));
                     case 2 -> kind == Machine.PUMP ? be.rates.tier() : state.output;
@@ -109,6 +113,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
         };
         addDataSlots(data);
         height = switch (kind) {
+            case COKE_KILN, COKE_KILN_GRATE, COKE_KILN_HATCH, STEAM_REPRESSURIZER -> 166;
             case STEAM_GENERATOR -> 220;
             case LIQUID_HEAT_EXCHANGER, STIRLING_KINETIC_GENERATOR -> 204;
             case CONDENSER -> 184;
@@ -129,6 +134,8 @@ final class LogisticsMenu extends AbstractContainerMenu {
             int cols = kind == Machine.IRIDIUM_STORAGE_BOX ? 18 : 9;
             for (int i = 0; i < kind.slots(); i++) slot(i, 8 + i % cols * 18, 17 + i / cols * 18);
         } else switch (kind) {
+            case COKE_KILN -> slot(0, 90, 36);
+            case COKE_KILN_HATCH -> slot(0, 80, 36);
             case SOLID_HEAT_GENERATOR -> {
                 slot(0, 81, 46);
                 slot(1, 114, 46);
@@ -263,7 +270,7 @@ final class LogisticsMenu extends AbstractContainerMenu {
             return (data.get(index) & 65535) | data.get(index + 8) << 16;
         if (kind.thermal() && !kind.converter() && index >= 4 && index <= 6)
             return (data.get(index) & 65535) | data.get(index + 4) << 16;
-        if (index == 6 && (kind.reservoir() || kind.fluidMachine()))
+        if (index == 6 && (kind.tankDisplay() || kind.fluidMachine()))
             return (data.get(6) & 65535) | (data.get(5) << 16);
         return data.get(index);
     }

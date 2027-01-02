@@ -434,5 +434,15 @@
   "ic2recharged.thermal.empty": "Нет пара",
   "ic2recharged.thermal.output": "Выход",
   "ic2recharged.thermal.bar": "бар",
-  "item.ic2recharged.heat_vent": "Теплоотвод"
+  "item.ic2recharged.heat_vent": "Теплоотвод",
+  "block.ic2recharged.coke_kiln": "Коксовая батарея",
+  "block.ic2recharged.coke_kiln_hatch": "Люк коксовой батареи",
+  "block.ic2recharged.coke_kiln_grate": "Поддон коксовой батареи",
+  "block.ic2recharged.refractory_bricks": "Огнеупорные кирпичи",
+  "block.ic2recharged.steam_repressurizer": "Преобразователь пара",
+  "ic2recharged.thermal.noSteam": "ПАР НЕ",
+  "ic2recharged.thermal.found": "НАЙДЕН",
+  "ic2recharged.kiln.layer0": "Основание 3×3 из огнеупорных кирпичей с поддоном в центре.",
+  "ic2recharged.kiln.layer1": "В середине оставьте воздух, контроллер поставьте в центр стенки.",
+  "ic2recharged.kiln.layer2": "Сверху разместите люк в центре слоя кирпичей 3×3."
 }
