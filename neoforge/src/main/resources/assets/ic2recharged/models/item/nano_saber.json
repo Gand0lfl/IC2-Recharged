@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ic2recharged:item/tool/electric/nano_saber"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "ic2recharged:active": 1
+      },
+      "model": "ic2recharged:item/nano_saber_active"
+    }
+  ]
+}

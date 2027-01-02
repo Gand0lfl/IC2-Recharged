@@ -205,6 +205,8 @@ enum Machine {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD);
     static final DeferredHolder<RecipeSerializer<?>, HydrationRecipe.Serializer> HYDRATION =
             SERIALIZERS.register("crafting_hydration", HydrationRecipe.Serializer::new);
+    static final DeferredHolder<RecipeSerializer<?>, GearRecipe.Serializer> GEAR_RECIPE =
+            SERIALIZERS.register("crafting_gear", GearRecipe.Serializer::new);
     static final DeferredHolder<RecipeSerializer<?>, ReactorRecipe.Serializer> REACTOR_RECIPE =
             SERIALIZERS.register("crafting_reactor", ReactorRecipe.Serializer::new);
     static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<CondensatorRecipe>> RECHARGE =
@@ -225,7 +227,6 @@ enum Machine {
                     new ReactorMenu(id, player, new net.minecraft.world.SimpleContainer(1)), FeatureFlags.DEFAULT_FLAGS));
     DeferredHolder<MenuType<?>, MenuType<MachineMenu>> menu;
     static final DeferredItem<Item> INVERTER = ITEMS.registerSimpleItem("redstone_inverter_upgrade");
-    static final DeferredItem<Item> LASER = ITEMS.registerSimpleItem("mining_laser", new Item.Properties().stacksTo(1));
     static final DeferredHolder<MenuType<?>, MenuType<FilterMenu>> FILTER_MENU = MENUS.register("advanced_upgrade",
             () -> new MenuType<>(FilterMenu::new, FeatureFlags.DEFAULT_FLAGS));
     static final DeferredItem<TransferUpgrade> ADVANCED_EJECTOR = ITEMS.register("advanced_ejector_upgrade", () -> new TransferUpgrade(false, true, false));
@@ -290,7 +291,7 @@ enum Machine {
                         out.accept(entry.get().full());
                     }
                     out.accept(INVERTER.get());
-                    out.accept(LASER.get());
+                    Equipment.populate(out);
                     out.accept(SINGLE.get());
                     out.accept(SPEED.get());
                     out.accept(EJECTOR.get());

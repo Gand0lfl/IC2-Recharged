@@ -1,0 +1,29 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "MLM",
+    "InI",
+    "G G"
+  ],
+  "key": {
+    "n": {
+      "item": "ic2recharged:nano_leggings"
+    },
+    "I": {
+      "item": "ic2recharged:iridium"
+    },
+    "L": {
+      "item": "ic2recharged:lapotron_crystal"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "M": {
+      "item": "ic2recharged:machine"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:quantum_leggings",
+    "count": 1
+  }
+}

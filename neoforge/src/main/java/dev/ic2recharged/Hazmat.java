@@ -59,7 +59,7 @@ final class Hazmat extends ArmorItem {
     }
 
     static boolean complete(LivingEntity entity) {
-        for (var slot : SLOTS) if (!worn(entity, slot)) return false;
+        for (var slot : SLOTS) if (!worn(entity, slot) && !PowerArmor.protects(entity.getItemBySlot(slot))) return false;
         return true;
     }
 
@@ -68,7 +68,7 @@ final class Hazmat extends ArmorItem {
         var source = event.getSource();
         boolean hot = source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.LAVA) || source.is(DamageTypes.HOT_FLOOR);
         if ((hot || source.is(DamageTypes.ON_FIRE) || source.is(DamageTypes.IN_WALL)
-                || source.is(EnergyNetSettings.ELECTRICITY) || source.is(Radiation.DAMAGE)) && complete(entity)) {
+                || source.is(EnergyNetSettings.ELECTRICITY) || source.is(Radiation.DAMAGE)) && worn(entity, EquipmentSlot.HEAD) && complete(entity)) {
             if (hot) entity.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 1));
             event.setCanceled(true);
             return;

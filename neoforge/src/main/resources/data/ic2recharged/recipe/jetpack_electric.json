@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "ICI",
+    "IBI",
+    "G G"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_casing"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    },
+    "B": {
+      "item": "ic2recharged:batbox"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:jetpack_electric",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "XbX",
+    "LGL",
+    "RCR"
+  ],
+  "key": {
+    "X": {
+      "item": "ic2recharged:advanced_heat_exchanger"
+    },
+    "b": {
+      "item": "ic2recharged:advanced_re_battery"
+    },
+    "L": {
+      "item": "ic2recharged:luminator_flat"
+    },
+    "G": {
+      "item": "ic2recharged:reinforced_glass"
+    },
+    "R": {
+      "item": "ic2recharged:rubber"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nightvision_goggles",
+    "count": 1
+  }
+}

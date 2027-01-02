@@ -1,0 +1,25 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "InI",
+    "RLR"
+  ],
+  "key": {
+    "n": {
+      "item": "ic2recharged:nano_boots"
+    },
+    "I": {
+      "item": "ic2recharged:iridium"
+    },
+    "L": {
+      "item": "ic2recharged:lapotron_crystal"
+    },
+    "R": {
+      "item": "ic2recharged:rubber_boots"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:quantum_boots",
+    "count": 1
+  }
+}

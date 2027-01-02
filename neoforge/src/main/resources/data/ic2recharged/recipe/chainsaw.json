@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    " II",
+    "III",
+    "BI "
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "B": {
+      "item": "ic2recharged:power_unit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:chainsaw",
+    "count": 1
+  }
+}

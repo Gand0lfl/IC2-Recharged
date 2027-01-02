@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "ic2recharged:crafting_gear",
   "pattern": [
     "RRc",
     "AAC",

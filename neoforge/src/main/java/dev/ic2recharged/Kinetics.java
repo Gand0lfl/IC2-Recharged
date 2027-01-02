@@ -31,7 +31,7 @@ final class Kinetics implements IKineticSource {
         if (machine == ELECTRIC_KINETIC_GENERATOR) {
             if (slot != MachineEntity.POWER) return stack.is(Canning.item("electric_motor"));
             return MachineRates.disposableEnergy(stack) > 0
-                    || stack.getItem() instanceof BatteryItem cell && cell.transfer(stack, 1, 4, false, true) > 0;
+                    || stack.getItem() instanceof ElectricItem cell && cell.transfer(stack, 1, 4, false, true) > 0;
         }
         Rotor rotor = Rotor.of(stack);
         return machine.turbine() && rotor != null && (machine != WATER_KINETIC_GENERATOR || rotor != Rotor.WOOD);

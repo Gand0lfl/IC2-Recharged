@@ -1,0 +1,19 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    " D ",
+    "DdD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "d": {
+      "item": "ic2recharged:drill"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:diamond_drill",
+    "count": 1
+  }
+}

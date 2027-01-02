@@ -1,0 +1,32 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "GnG",
+    "ILI",
+    "CNC"
+  ],
+  "key": {
+    "n": {
+      "item": "ic2recharged:nano_helmet"
+    },
+    "I": {
+      "item": "ic2recharged:iridium"
+    },
+    "L": {
+      "item": "ic2recharged:lapotron_crystal"
+    },
+    "G": {
+      "item": "ic2recharged:reinforced_glass"
+    },
+    "C": {
+      "item": "ic2recharged:advanced_circuit"
+    },
+    "N": {
+      "item": "ic2recharged:hazmat_helmet"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:quantum_helmet",
+    "count": 1
+  }
+}

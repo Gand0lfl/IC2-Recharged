@@ -280,12 +280,12 @@ final class LogisticsMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return kind.singleSlot(inventoryIndex) ? 1 : super.getMaxStackSize(); }
             @Override public boolean mayPlace(ItemStack stack) {
                 if (owner != null) return owner.canPlaceItem(inventoryIndex, stack);
-                if (kind == Machine.CONDENSER && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof BatteryItem cell)
+                if (kind == Machine.CONDENSER && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof ElectricItem cell)
                     return cell.transfer(stack, 1, value(15), false, true) > 0;
                 if (kind == Machine.FLUID_BOTTLER && inventoryIndex == 0 && value(6) > 0)
                     return net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack.copyWithCount(1))
                             .filter(fluid -> fluid.is(BuiltInRegistries.FLUID.byId(value(7) & 65535))).isPresent();
-                if ((kind == Machine.PUMP || kind == Machine.FLUID_BOTTLER) && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof BatteryItem battery)
+                if ((kind == Machine.PUMP || kind == Machine.FLUID_BOTTLER) && inventoryIndex == MachineEntity.POWER && stack.getItem() instanceof ElectricItem battery)
                     return battery.transfer(stack, 1, value(2), false, true) > 0;
                 return Logistics.accepts(kind, inventoryIndex, stack);
             }

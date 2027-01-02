@@ -31,6 +31,9 @@ public final class IC2Port {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REACTOR_WEAR =
             COMPONENTS.registerComponentType("reactor_wear", b -> b.persistent(Codec.intRange(0, 120000))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> GEAR_MODE =
+            COMPONENTS.registerComponentType("gear_mode", b -> b.persistent(Codec.intRange(0, 15))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> EU =
             COMPONENTS.registerComponentType("eu", b -> b.persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE));
@@ -50,6 +53,7 @@ public final class IC2Port {
     public IC2Port(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, EnergyNetSettings.SPEC);
         IndustrialFluids.register(bus);
+        Equipment.register(bus);
         Hazmat.register(bus);
         Materials.register(bus);
         COMPONENTS.register(bus);

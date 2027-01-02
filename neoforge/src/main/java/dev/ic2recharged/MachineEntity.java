@@ -288,7 +288,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (machine.gridDevice()) {
             if (machine.transformer) return false;
             if (slot == POWER && MachineRates.disposableEnergy(stack) > 0) return true;
-            return stack.getItem() instanceof BatteryItem battery
+            return stack.getItem() instanceof ElectricItem battery
                     && battery.transfer(stack, 1, machine.gridTier, slot == INPUT, true) > 0;
         }
         if (slot == INPUT && machine != Machine.GENERATOR) {
@@ -302,7 +302,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (slot == POWER && !machine.electric())
             return !(machine == Machine.GENERATOR && stack.is(Items.LAVA_BUCKET))
                     && stack.getBurnTime(RecipeType.SMELTING) > 0;
-        return stack.getItem() instanceof BatteryItem battery
+        return stack.getItem() instanceof ElectricItem battery
                 && battery.transfer(stack, 1, tier, machine == Machine.GENERATOR, true) > 0;
     }
 
@@ -312,7 +312,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
             if (slot >= 54) return ReactorCooling.accepts(slot, stack);
             return slot % 9 < reactor.width() && ReactorMenu.accepts(stack, reactor.cooling.active);
         }
-        if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER || machine == Machine.CONDENSER) && slot == POWER && stack.getItem() instanceof BatteryItem battery) {
+        if ((machine == Machine.PUMP || machine == Machine.FLUID_BOTTLER || machine == Machine.CONDENSER) && slot == POWER && stack.getItem() instanceof ElectricItem battery) {
             refreshRates();
             return battery.transfer(stack, 1, rates.tier(), false, true) > 0;
         }
@@ -416,7 +416,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
 
     private boolean generate(Level world) {
         var cell = getItem(INPUT);
-        if (cell.getItem() instanceof BatteryItem battery)
+        if (cell.getItem() instanceof ElectricItem battery)
             energy -= battery.transfer(cell, energy, 1, true, false);
         boolean active = false;
         if (energy + machine.rate <= machine.capacity) {
@@ -540,11 +540,11 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         boolean chargingPlayer = false;
         if (!machine.transformer) {
             var cell = getItem(INPUT);
-            if (cell.getItem() instanceof BatteryItem battery)
+            if (cell.getItem() instanceof ElectricItem battery)
                 energy -= battery.transfer(cell, energy, machine.gridTier, true, false);
             var supply = getItem(POWER);
             double space = machine.capacity - energy;
-            if (space > 0 && supply.getItem() instanceof BatteryItem battery) {
+            if (space > 0 && supply.getItem() instanceof ElectricItem battery) {
                 energy += battery.transfer(supply, space, machine.gridTier, false, false);
             } else if (space > 0) {
                 int value = MachineRates.disposableEnergy(supply);
@@ -565,7 +565,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
                 var inventory = player.getInventory();
                 for (var group : java.util.List.of(inventory.armor, inventory.items)) {
                     for (var item : group) {
-                        if (item.getItem() instanceof BatteryItem battery)
+                        if (item.getItem() instanceof ElectricItem battery)
                             energy -= battery.chargeFromPad(item, Math.min(energy, voltage * 2), machine.gridTier);
                     }
                 }
@@ -580,7 +580,7 @@ final class MachineEntity extends BaseContainerBlockEntity implements WorldlyCon
         if (machine.electric()) {
             var cell = getItem(POWER);
             double space = rates.capacity() - energy;
-            if (space > 0 && cell.getItem() instanceof BatteryItem battery) {
+            if (space > 0 && cell.getItem() instanceof ElectricItem battery) {
                 energy += battery.transfer(cell, space, machine == Machine.SORTING_MACHINE ? 2 : rates.tier(), false, false);
             } else if (space > 0 && MachineRates.disposableEnergy(cell) > 0
                     && (machine != Machine.SORTING_MACHINE || !cell.is(Items.REDSTONE))) {

@@ -11,6 +11,10 @@ final class TinCan extends Item {
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
+        return eat(level, player, stack);
+    }
+
+    static InteractionResultHolder<ItemStack> eat(Level level, Player player, ItemStack stack) {
         var food = player.getFoodData();
         int amount = Math.min(stack.getCount(), 20 - food.getFoodLevel());
         if (level.isClientSide || amount <= 0) return InteractionResultHolder.pass(stack);

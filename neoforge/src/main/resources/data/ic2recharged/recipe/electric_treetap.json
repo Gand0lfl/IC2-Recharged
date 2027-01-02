@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ic2recharged:treetap"
+    },
+    {
+      "item": "ic2recharged:small_power_unit"
+    }
+  ],
+  "result": {
+    "id": "ic2recharged:electric_treetap"
+  }
+}

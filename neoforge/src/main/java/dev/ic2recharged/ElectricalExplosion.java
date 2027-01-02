@@ -41,6 +41,10 @@ final class ElectricalExplosion {
         explode(level, pos, 2.5F, 0.75F, false);
     }
 
+    static void laser(ServerLevel level, BlockPos pos) {
+        explode(level, pos, 5, .85f, false);
+    }
+
     static void reactor(ServerLevel level, BlockPos pos, float strength) {
         explode(level, pos, strength, 0.01F, false);
     }

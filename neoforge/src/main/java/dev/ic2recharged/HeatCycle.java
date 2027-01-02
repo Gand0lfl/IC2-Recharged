@@ -106,7 +106,7 @@ final class HeatCycle {
         if (kind == RT_HEAT_GENERATOR) return stack.is(Canning.item("nuclear_rtg_pellet"));
         if (kind == CONDENSER) {
             if (slot == 0) return Logistics.fillable(stack);
-            if (slot == 1) return MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof BatteryItem cell
+            if (slot == 1) return MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof ElectricItem cell
                     && cell.transfer(stack, 1, 3, false, true) > 0;
             if (slot == 2) return false;
             if (slot < 7) return stack.is(Canning.item("heat_vent"));

@@ -66,7 +66,7 @@ final class FluidProcessor implements IFluidHandler {
 
     static boolean accepts(Machine kind, int slot, ItemStack stack) {
         if (kind.electric() && slot == MachineEntity.POWER)
-            return MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof BatteryItem battery
+            return MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof ElectricItem battery
                     && battery.transfer(stack, 1, kind == Machine.ELECTROLYZER ? 2 : 1, false, true) > 0;
         if (kind != Machine.ELECTROLYZER) {
             if (slot == 0) return FluidUtil.getFluidContained(stack.copyWithCount(1))

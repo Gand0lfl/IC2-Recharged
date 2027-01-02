@@ -53,7 +53,7 @@ final class Generation {
         if (kind == Machine.WATER_GENERATOR && slot == 1)
             return FluidUtil.getFluidContained(stack.copyWithCount(1)).filter(f -> f.is(Fluids.WATER)).isPresent();
         if (slot == chargeSlot(kind))
-            return stack.getItem() instanceof BatteryItem battery && battery.transfer(stack, 1, 1, true, true) > 0;
+            return stack.getItem() instanceof ElectricItem battery && battery.transfer(stack, 1, 1, true, true) > 0;
         return slot == 0 && FluidUtil.getFluidContained(stack.copyWithCount(1)).filter(f -> valid(kind, f)).isPresent();
     }
 
@@ -64,7 +64,7 @@ final class Generation {
 
     boolean tick() {
         var stack = be.getItem(chargeSlot(be.machine));
-        if (stack.getItem() instanceof BatteryItem battery)
+        if (stack.getItem() instanceof ElectricItem battery)
             be.energy -= battery.transfer(stack, be.energy, 1, true, false);
         if (be.machine == Machine.RT_GENERATOR) {
             int count = 0;

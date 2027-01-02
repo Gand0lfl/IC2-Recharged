@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    " I ",
+    "III",
+    "IBI"
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iron_plate"
+    },
+    "B": {
+      "item": "ic2recharged:power_unit"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:drill",
+    "count": 1
+  }
+}

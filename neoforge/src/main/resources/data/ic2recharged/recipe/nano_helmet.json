@@ -1,0 +1,22 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "CcC",
+    "CGC"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:carbon_plate"
+    },
+    "c": {
+      "item": "ic2recharged:energy_crystal"
+    },
+    "G": {
+      "item": "ic2recharged:nightvision_goggles"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nano_helmet",
+    "count": 1
+  }
+}

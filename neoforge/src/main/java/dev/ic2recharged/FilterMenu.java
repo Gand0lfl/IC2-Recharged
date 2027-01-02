@@ -88,7 +88,7 @@ final class FilterMenu extends AbstractContainerMenu {
     static boolean matches(ItemStack module, ItemStack candidate) {
         var filters = module.getOrDefault(IC2Port.FILTER.get(), ItemContainerContents.EMPTY);
         int flags = module.getOrDefault(IC2Port.FILTER_FLAGS.get(), 0);
-        if ((flags & 2) != 0 && !(candidate.getItem() instanceof BatteryItem)) return false;
+        if ((flags & 2) != 0 && !(candidate.getItem() instanceof ElectricItem)) return false;
         for (var sample : filters.nonEmptyItems()) {
             // IC2 used one fluid cell item with its contents stored separately from metadata.
             if (!sample.is(candidate.getItem()) && !(isCell(sample) && isCell(candidate))) {
@@ -107,6 +107,6 @@ final class FilterMenu extends AbstractContainerMenu {
     }
 
     private static int metadata(ItemStack stack) {
-        return stack.getItem() instanceof BatteryItem battery ? battery.legacyDamage(stack) : stack.getDamageValue();
+        return stack.getItem() instanceof ElectricItem battery ? battery.legacyDamage(stack) : stack.getDamageValue();
     }
 }

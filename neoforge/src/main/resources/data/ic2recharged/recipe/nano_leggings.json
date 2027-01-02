@@ -1,0 +1,20 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "CcC",
+    "C C",
+    "C C"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:carbon_plate"
+    },
+    "c": {
+      "item": "ic2recharged:energy_crystal"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nano_leggings",
+    "count": 1
+  }
+}

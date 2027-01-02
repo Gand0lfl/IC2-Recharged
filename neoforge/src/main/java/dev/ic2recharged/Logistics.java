@@ -161,7 +161,7 @@ final class Logistics {
             case TANK -> stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
             case PUMP, FLUID_REGULATOR -> switch (slot) {
                 case 0 -> machine == Machine.PUMP ? fillable(stack) : FluidUtil.getFluidContained(stack.copyWithCount(1)).isPresent();
-                case 1 -> MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof BatteryItem battery
+                case 1 -> MachineRates.disposableEnergy(stack) > 0 || stack.getItem() instanceof ElectricItem battery
                         && battery.transfer(stack, 1, machine == Machine.PUMP ? 1 : 4, false, true) > 0;
                 case 2 -> false;
                 default -> machine == Machine.PUMP && (MachineRates.upgrade(stack)
@@ -171,7 +171,7 @@ final class Logistics {
                     || stack.getItem() instanceof TransferUpgrade upgrade && upgrade.acceptsMachine(machine);
             case SORTING_MACHINE -> {
                 if (slot == 1) yield !stack.is(Items.REDSTONE) && (MachineRates.disposableEnergy(stack) > 0
-                        || stack.getItem() instanceof BatteryItem battery && battery.transfer(stack, 1, 2, false, true) > 0);
+                        || stack.getItem() instanceof ElectricItem battery && battery.transfer(stack, 1, 2, false, true) > 0);
                 yield slot < 3 || slot >= 6 || stack.is(Machine.TRANSFORMER.get());
             }
             case FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR -> slot == 0 && fillable(stack);

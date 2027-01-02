@@ -1,0 +1,26 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    "GA ",
+    "GA ",
+    "CcC"
+  ],
+  "key": {
+    "C": {
+      "item": "ic2recharged:carbon_plate"
+    },
+    "c": {
+      "item": "ic2recharged:energy_crystal"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "A": {
+      "item": "ic2recharged:alloy"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:nano_saber",
+    "count": 1
+  }
+}

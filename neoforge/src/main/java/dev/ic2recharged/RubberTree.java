@@ -105,6 +105,13 @@ final class RubberTree {
         Tap() { super(new Item.Properties().durability(16)); }
 
         @Override public InteractionResult useOn(UseOnContext ctx) {
+            var result = extract(ctx);
+            if (result == InteractionResult.CONSUME && ctx.getPlayer() != null)
+                ctx.getItemInHand().hurtAndBreak(1, ctx.getPlayer(), LivingEntity.getSlotForHand(ctx.getHand()));
+            return result;
+        }
+
+        static InteractionResult extract(UseOnContext ctx) {
             var level = ctx.getLevel();
             var pos = ctx.getClickedPos();
             var side = ctx.getClickedFace();
@@ -124,8 +131,6 @@ final class RubberTree {
             }
             Block.popResourceFromFace(level, pos, side, new ItemStack(Materials.RESIN.get(), amount));
             level.playSound(null, pos, Materials.TAP_SOUND.get(), SoundSource.BLOCKS, 1, 1);
-            if (ctx.getPlayer() != null)
-                ctx.getItemInHand().hurtAndBreak(1, ctx.getPlayer(), LivingEntity.getSlotForHand(ctx.getHand()));
             return InteractionResult.CONSUME;
         }
     }

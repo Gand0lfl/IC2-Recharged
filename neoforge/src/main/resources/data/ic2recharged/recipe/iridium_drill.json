@@ -1,0 +1,23 @@
+{
+  "type": "ic2recharged:crafting_gear",
+  "pattern": [
+    " I ",
+    "IdI",
+    " C "
+  ],
+  "key": {
+    "I": {
+      "item": "ic2recharged:iridium"
+    },
+    "d": {
+      "item": "ic2recharged:diamond_drill"
+    },
+    "C": {
+      "item": "ic2recharged:energy_crystal"
+    }
+  },
+  "result": {
+    "id": "ic2recharged:iridium_drill",
+    "count": 1
+  }
+}
